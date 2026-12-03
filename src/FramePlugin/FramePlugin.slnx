@@ -1,5 +1,18 @@
 <Solution>
-  <Project Path="FramePlugin/FramePlugin.csproj" Id="4c361e5a-ec04-4eb9-8bef-74f8ee5f0dbf" />
-  <Project Path="Model/Model.csproj" Id="0ec803d9-c820-425f-9e11-cef629762a33" />
-  <Project Path="Wrapper/Wrapper.csproj" Id="9b40f043-8024-45a2-b01f-bd1e4b0b2410" />
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="FramePlugin/FramePlugin.csproj" Id="4c361e5a-ec04-4eb9-8bef-74f8ee5f0dbf">
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+  <Project Path="Model/Model.csproj" Id="0ec803d9-c820-425f-9e11-cef629762a33">
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+  <Project Path="ModelTest/ModelTest.csproj" Id="aa6d3f1c-1e6c-42a6-84d0-dcbf14cc1f12">
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+  <Project Path="Wrapper/Wrapper.csproj" Id="9b40f043-8024-45a2-b01f-bd1e4b0b2410">
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
 </Solution>

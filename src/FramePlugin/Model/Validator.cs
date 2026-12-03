@@ -4,9 +4,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Wrapper
+namespace Model
 {
-    public class Class1
+    internal class Validator
     {
     }
 }

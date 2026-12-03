@@ -4,9 +4,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Model
+namespace Wrapper
 {
-    public class Class1
+    internal class FrameBuilder
     {
     }
 }
