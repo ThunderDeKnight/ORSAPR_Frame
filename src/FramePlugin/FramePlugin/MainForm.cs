@@ -9,6 +9,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+
 using Model;
 
 
@@ -81,8 +82,7 @@ namespace FramePlugin
             _parameters.FrameThickness = ReadNumber(textBox_b);
             _parameters.StandAngle = ReadNumber(textBox_a);
 
-            Validator validator = new Validator();
-            string errors = validator.Validate(_parameters);
+            string errors = _parameters.Validate();
 
             if (!string.IsNullOrEmpty(errors))
             {
