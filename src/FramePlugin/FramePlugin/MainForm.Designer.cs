@@ -214,6 +214,7 @@
             this.button_Build.TabIndex = 15;
             this.button_Build.Text = "Построить";
             this.button_Build.UseVisualStyleBackColor = true;
+            this.button_Build.Click += new System.EventHandler(this.button_Build_Click);
             // 
             // groupBox1
             // 
