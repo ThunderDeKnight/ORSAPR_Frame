@@ -1,24 +1,22 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Globalization;
-using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
-
-using Model;
-
-
+﻿
 namespace FramePlugin
 {
+    using System;
+    using System.Drawing;
+    using System.Globalization;
+    using System.Windows.Forms;
+    using Model;
+
+    /// <summary>
+    /// Представляет главное окно приложения для построения рамки.
+    /// </summary>
     public partial class MainForm : Form
     {
         private readonly Parameters _parameters = new Parameters();
 
+        /// <summary>
+        /// Инициализирует главное окно и подключает обработчики событий.
+        /// </summary>
         public MainForm()
         {
             InitializeComponent();
@@ -31,19 +29,26 @@ namespace FramePlugin
 
             button_Build.Click += button_Build_Click;
 
-            textBox_L1.Leave += TextBox_Leave;
-            textBox_H1.Leave += TextBox_Leave;
-            textBox_W.Leave += TextBox_Leave;
-            textBox_b.Leave += TextBox_Leave;
-            textBox_a.Leave += TextBox_Leave;
+            textBox_L1.Leave += TextBox_FrameWidth_Leave;
+            textBox_H1.Leave += TextBox_FrameHeight_Leave;
+            textBox_W.Leave += TextBox_BorderWidth_Leave;
+            textBox_b.Leave += TextBox_FrameThickness_Leave;
+            textBox_a.Leave += TextBox_StandAngle_Leave;
+
+            textBox_L1.KeyPress += TextBox_OnlyDigitKeyPress;
+            textBox_H1.KeyPress += TextBox_OnlyDigitKeyPress;
+            textBox_W.KeyPress += TextBox_OnlyDigitKeyPress;
+            textBox_b.KeyPress += TextBox_OnlyDigitKeyPress;
+            textBox_a.KeyPress += TextBox_OnlyDigitKeyPress;
 
             label_Errors.AutoSize = false;
             label_Errors.TextAlign = ContentAlignment.TopLeft;
+
+            SetColors();
         }
 
         /// <summary>
         /// Обрабатывает нажатие кнопки построения рамки.
-        /// При корректных параметрах отображает сообщение об успешной сборке.
         /// </summary>
         /// <param name="sender">Источник события.</param>
         /// <param name="e">Данные события.</param>
@@ -51,30 +56,67 @@ namespace FramePlugin
         {
             if (ValidateParameters())
             {
-                label_Errors.ForeColor = Color.DarkGreen;
-                label_Errors.Text = "Успешно! Запуск Autodesk Inventor... скоро";
+                BuildModel();
             }
         }
 
         /// <summary>
-        /// Обрабатывает потерю фокуса полем ввода.
-        /// Запускает проверку введенных параметров.
+        /// Выполняет условное построение модели рамки.
+        /// Пока реальное взаимодействие с Autodesk Inventor не реализовано.
         /// </summary>
-        /// <param name="sender">Источник события.</param>
-        /// <param name="e">Данные события.</param>
-        private void TextBox_Leave(object sender, EventArgs e)
+        private void BuildModel()
+        {
+            label_Errors.ForeColor = Color.DarkGreen;
+            label_Errors.Text = "Параметры корректны. Удачная сборка!";
+        }
+
+        /// <summary>
+        /// Обрабатывает потерю фокуса полем ширины рамки L1.
+        /// </summary>
+        private void TextBox_FrameWidth_Leave(object sender, EventArgs e)
+        {
+            ValidateParameters();
+        }
+
+        /// <summary>
+        /// Обрабатывает потерю фокуса полем высоты рамки H1.
+        /// </summary>
+        private void TextBox_FrameHeight_Leave(object sender, EventArgs e)
+        {
+            ValidateParameters();
+        }
+
+        /// <summary>
+        /// Обрабатывает потерю фокуса полем ширины окантовки W.
+        /// </summary>
+        private void TextBox_BorderWidth_Leave(object sender, EventArgs e)
+        {
+            ValidateParameters();
+        }
+
+        /// <summary>
+        /// Обрабатывает потерю фокуса полем толщины рамки b.
+        /// </summary>
+        private void TextBox_FrameThickness_Leave(object sender, EventArgs e)
+        {
+            ValidateParameters();
+        }
+
+        /// <summary>
+        /// Обрабатывает потерю фокуса полем угла наклона подставки a.
+        /// </summary>
+        private void TextBox_StandAngle_Leave(object sender, EventArgs e)
         {
             ValidateParameters();
         }
 
         /// <summary>
         /// Проверяет формат и допустимость всех введенных параметров.
-        /// Выводит сообщения об ошибках и подсвечивает соответствующие поля.
         /// </summary>
         /// <returns>True, если все параметры корректны, иначе False.</returns>
         private bool ValidateParameters()
         {
-            ClearFieldHighlights();
+            SetColors();
 
             _parameters.FrameWidth = ReadNumber(textBox_L1);
             _parameters.FrameHeight = ReadNumber(textBox_H1);
@@ -101,7 +143,7 @@ namespace FramePlugin
 
         /// <summary>
         /// Получает числовое значение из поля ввода.
-        /// При ошибке преобразования возвращает NaN и подсвечивает поле.
+        /// При ошибке преобразования возвращает NaN.
         /// </summary>
         /// <param name="textBox">Поле с исходным текстом.</param>
         /// <returns>Полученное числовое значение.</returns>
@@ -140,6 +182,26 @@ namespace FramePlugin
         }
 
         /// <summary>
+        /// Ограничивает ввод символов в полях параметров.
+        /// Разрешает цифры, десятичные разделители и управляющие символы.
+        /// </summary>
+        /// <param name="sender">Источник события.</param>
+        /// <param name="e">Данные о нажатой клавише.</param>
+        private void TextBox_OnlyDigitKeyPress(object sender, KeyPressEventArgs e)
+        {
+            char decimalSeparator =
+                CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator[0];
+
+            if (!char.IsControl(e.KeyChar) &&
+                !char.IsDigit(e.KeyChar) &&
+                e.KeyChar != decimalSeparator &&
+                e.KeyChar != '.')
+            {
+                e.Handled = true;
+            }
+        }
+
+        /// <summary>
         /// Подсвечивает поля, значения которых не прошли проверку.
         /// </summary>
         /// <param name="errors">Сообщения об ошибках.</param>
@@ -160,27 +222,30 @@ namespace FramePlugin
                 textBox_W.BackColor = Color.MistyRose;
             }
 
-            if (errors.Contains("b"))
+            if (errors.Contains(" b "))
             {
                 textBox_b.BackColor = Color.MistyRose;
             }
 
-            if (errors.Contains("a"))
+            if (errors.Contains(" a "))
             {
                 textBox_a.BackColor = Color.MistyRose;
             }
         }
 
         /// <summary>
-        /// Возвращает исходный цвет всех полей ввода.
+        /// Устанавливает стандартный цвет фона всех полей ввода.
         /// </summary>
-        private void ClearFieldHighlights()
+        private void SetColors()
         {
             textBox_L1.BackColor = SystemColors.Window;
             textBox_H1.BackColor = SystemColors.Window;
             textBox_W.BackColor = SystemColors.Window;
             textBox_b.BackColor = SystemColors.Window;
             textBox_a.BackColor = SystemColors.Window;
+
+            label_Errors.ForeColor = SystemColors.ControlText;
+            label_Errors.Text = string.Empty;
         }
     }
 }
