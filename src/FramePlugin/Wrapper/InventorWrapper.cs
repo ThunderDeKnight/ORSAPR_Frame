@@ -225,6 +225,18 @@
         }
 
         /// <summary>
+        /// Возвращает базовую рабочую плоскость YZ.
+        /// Используется для построения бокового профиля подставки.
+        /// </summary>
+        /// <returns>Рабочая плоскость YZ.</returns>
+        internal WorkPlane GetSideWorkPlane()
+        {
+            EnsureDocumentIsReady();
+
+            return _partDef.WorkPlanes[1];
+        }
+
+        /// <summary>
         /// Создает точку для эскиза по координатам в миллиметрах.
         /// Выполняет преобразование координат во внутренние единицы Inventor.
         /// </summary>
