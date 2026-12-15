@@ -1,12 +1,243 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace Wrapper
+﻿namespace Wrapper
 {
+    using Inventor;
+    using System;
+    using System.Reflection;
+    using System.Runtime.InteropServices;
+
+    /// <summary>
+    /// Предоставляет методы взаимодействия с Autodesk Inventor API.
+    /// </summary>
     internal class InventorWrapper
     {
+        private const double MillimetersPerCentimeter = 10.0;
+
+        private Inventor.Application _inventorApp;
+        private PartDocument _document;
+        private PartComponentDefinition _partDef;
+        private PlanarSketch _activeSketch;
+
+        /// <summary>
+        /// Запускает Autodesk Inventor или подключается
+        /// к уже запущенному приложению и создает новый документ детали.
+        /// </summary>
+        public void OpenCAD()
+        {
+            try
+            {
+                try
+                {
+                    _inventorApp = (Inventor.Application)Marshal.GetActiveObject(
+                        "Inventor.Application");
+                }
+                catch (COMException)
+                {
+                    Type inventorType = Type.GetTypeFromProgID(
+                        "Inventor.Application");
+
+                    if (inventorType == null)
+                    {
+                        throw new InvalidOperationException(
+                            "Autodesk Inventor не найден на компьютере.");
+                    }
+
+                    _inventorApp = (Inventor.Application)Activator.CreateInstance(
+                        inventorType);
+                }
+
+                _inventorApp.Visible = true;
+
+                string templatePath = _inventorApp.FileManager.GetTemplateFile(
+                    DocumentTypeEnum.kPartDocumentObject);
+
+                _document = (PartDocument)_inventorApp.Documents.Add(
+                    DocumentTypeEnum.kPartDocumentObject,
+                    templatePath,
+                    true);
+
+                _partDef = _document.ComponentDefinition;
+            }
+            catch (COMException exception)
+            {
+                throw new InvalidOperationException(
+                    "Не удалось подключиться к Autodesk Inventor.",
+                    exception);
+            }
+        }
+
+        /// <summary>
+        /// Создает эскиз на указанной рабочей плоскости.
+        /// Сохраняет созданный эскиз для дальнейшей работы.
+        /// </summary>
+        /// <param name="workPlane">Рабочая плоскость эскиза.</param>
+        /// <returns>Созданный эскиз.</returns>
+        public PlanarSketch CreateSketch(WorkPlane workPlane)
+        {
+            EnsureDocumentIsReady();
+
+            if (workPlane == null)
+            {
+                throw new ArgumentNullException(nameof(workPlane));
+            }
+
+            _activeSketch = _partDef.Sketches.Add(workPlane, false);
+
+            return _activeSketch;
+        }
+
+        /// <summary>
+        /// Создает прямоугольник на активном эскизе.
+        /// Ширина и высота задаются в миллиметрах.
+        /// </summary>
+        /// <param name="startPoint">Начальная точка прямоугольника.</param>
+        /// <param name="width">Ширина прямоугольника в миллиметрах.</param>
+        /// <param name="height">Высота прямоугольника в миллиметрах.</param>
+        public void CreateRectangle(
+            Point2d startPoint,
+            double width,
+            double height)
+        {
+            EnsureSketchIsReady();
+
+            if (startPoint == null)
+            {
+                throw new ArgumentNullException(nameof(startPoint));
+            }
+
+            if (width <= 0.0 || height <= 0.0)
+            {
+                throw new ArgumentException(
+                    "Ширина и высота прямоугольника должны быть положительными.");
+            }
+
+            Point2d endPoint = _inventorApp.TransientGeometry.CreatePoint2d(
+                startPoint.X + width / MillimetersPerCentimeter,
+                startPoint.Y + height / MillimetersPerCentimeter);
+
+            _activeSketch.SketchLines.AddAsTwoPointRectangle(
+                startPoint,
+                endPoint);
+        }
+
+        /// <summary>
+        /// Создает линию на активном эскизе между двумя точками.
+        /// Координаты точек задаются во внутренних единицах Inventor.
+        /// </summary>
+        /// <param name="startPoint">Начальная точка линии.</param>
+        /// <param name="endPoint">Конечная точка линии.</param>
+        public void CreateLine(Point2d startPoint, Point2d endPoint)
+        {
+            EnsureSketchIsReady();
+
+            if (startPoint == null)
+            {
+                throw new ArgumentNullException(nameof(startPoint));
+            }
+
+            if (endPoint == null)
+            {
+                throw new ArgumentNullException(nameof(endPoint));
+            }
+
+            _activeSketch.SketchLines.AddByTwoPoints(
+                startPoint,
+                endPoint);
+        }
+
+        /// <summary>
+        /// Выдавливает профиль активного эскиза на заданное расстояние.
+        /// Расстояние задается в миллиметрах.
+        /// </summary>
+        /// <param name="distance">Расстояние выдавливания в миллиметрах.</param>
+        /// <param name="direction">Направление выдавливания.</param>
+        public void ExtrudeSketch(
+            double distance,
+            PartFeatureExtentDirectionEnum direction)
+        {
+            EnsureSketchIsReady();
+
+            if (distance <= 0.0 ||
+                double.IsNaN(distance) ||
+                double.IsInfinity(distance))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(distance),
+                    "Расстояние выдавливания должно быть положительным.");
+            }
+
+            Profile profile = _activeSketch.Profiles.AddForSolid();
+
+            ExtrudeFeatures extrudeFeatures =
+                _partDef.Features.ExtrudeFeatures;
+
+            ExtrudeDefinition extrudeDefinition =
+                extrudeFeatures.CreateExtrudeDefinition(
+                    profile,
+                    PartFeatureOperationEnum.kNewBodyOperation);
+
+            extrudeDefinition.SetDistanceExtent(
+                distance / MillimetersPerCentimeter,
+                direction);
+
+            extrudeFeatures.Add(extrudeDefinition);
+
+            _activeSketch = null;
+        }
+
+        /// <summary>
+        /// Проверяет, инициализированы ли приложение Inventor,
+        /// документ детали и компонентное определение.
+        /// </summary>
+        private void EnsureDocumentIsReady()
+        {
+            if (_inventorApp == null ||
+                _document == null ||
+                _partDef == null)
+            {
+                throw new InvalidOperationException(
+                    "Сначала необходимо вызвать OpenCAD().");
+            }
+        }
+
+        /// <summary>
+        /// Проверяет, существует ли активный эскиз.
+        /// </summary>
+        private void EnsureSketchIsReady()
+        {
+            EnsureDocumentIsReady();
+
+            if (_activeSketch == null)
+            {
+                throw new InvalidOperationException(
+                    "Сначала необходимо создать эскиз.");
+            }
+        }
+
+        /// <summary>
+        /// Возвращает базовую рабочую плоскость XY.
+        /// Используется строителем модели.
+        /// </summary>
+        internal WorkPlane GetBaseWorkPlane()
+        {
+            EnsureDocumentIsReady();
+
+            return _partDef.WorkPlanes[3];
+        }
+
+        /// <summary>
+        /// Создает точку для эскиза по координатам в миллиметрах.
+        /// Выполняет преобразование координат во внутренние единицы Inventor.
+        /// </summary>
+        /// <param name="x">Координата X в миллиметрах.</param>
+        /// <param name="y">Координата Y в миллиметрах.</param>
+        /// <returns>Созданная точка.</returns>
+        internal Point2d CreatePoint2d(double x, double y)
+        {
+            EnsureDocumentIsReady();
+
+            return _inventorApp.TransientGeometry.CreatePoint2d(
+                x / MillimetersPerCentimeter,
+                y / MillimetersPerCentimeter);
+        }
     }
 }
