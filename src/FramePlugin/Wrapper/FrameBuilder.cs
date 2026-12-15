@@ -104,6 +104,7 @@ namespace Wrapper
                 PartFeatureExtentDirectionEnum.kPositiveExtentDirection);
         }
 
+
         /// <summary>
         /// Строит треугольную опорную подставку.
         /// Использует высоту и длину подставки из Parameters.
@@ -116,25 +117,29 @@ namespace Wrapper
             double bottomPosition = -parameters.FrameHeight / 2.0;
             double backPosition = -parameters.BackWallThickness;
 
-            Point2d lowerPoint = _wrapper.CreatePoint2d(
+            // Создаем три общие точки треугольника.
+            SketchPoint lowerPoint = _wrapper.CreateSketchPoint(
                 bottomPosition,
                 backPosition);
 
-            Point2d upperPoint = _wrapper.CreatePoint2d(
+            SketchPoint upperPoint = _wrapper.CreateSketchPoint(
                 bottomPosition + parameters.StandHeight,
                 backPosition);
 
-            Point2d supportPoint = _wrapper.CreatePoint2d(
+            SketchPoint supportPoint = _wrapper.CreateSketchPoint(
                 bottomPosition,
                 backPosition - parameters.StandLength);
 
+            // Создаем три линии, используя общие точки.
             _wrapper.CreateLine(lowerPoint, upperPoint);
             _wrapper.CreateLine(upperPoint, supportPoint);
             _wrapper.CreateLine(supportPoint, lowerPoint);
 
+            // Выдавливаем подставку симметрично относительно плоскости эскиза.
             _wrapper.ExtrudeSketch(
                 parameters.StandWidth / 2.0,
                 PartFeatureExtentDirectionEnum.kSymmetricExtentDirection);
         }
+
     }
 }

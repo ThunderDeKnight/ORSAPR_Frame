@@ -111,6 +111,10 @@
       <Project>{0ec803d9-c820-425f-9e11-cef629762a33}</Project>
       <Name>Model</Name>
     </ProjectReference>
+    <ProjectReference Include="..\Wrapper\Wrapper.csproj">
+      <Project>{9b40f043-8024-45a2-b01f-bd1e4b0b2410}</Project>
+      <Name>Wrapper</Name>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

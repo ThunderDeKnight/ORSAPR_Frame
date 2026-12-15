@@ -144,6 +144,48 @@
                 endPoint);
         }
 
+
+        /// <summary>
+        /// Создает точку на активном эскизе по координатам в миллиметрах.
+        /// </summary>
+        /// <param name="x">Координата X в миллиметрах.</param>
+        /// <param name="y">Координата Y в миллиметрах.</param>
+        /// <returns>Созданная точка эскиза.</returns>
+        internal SketchPoint CreateSketchPoint(double x, double y)
+        {
+            EnsureSketchIsReady();
+
+            Point2d point = _inventorApp.TransientGeometry.CreatePoint2d(
+                x / MillimetersPerCentimeter,
+                y / MillimetersPerCentimeter);
+
+            return _activeSketch.SketchPoints.Add(point, false);
+        }
+
+        /// <summary>
+        /// Создает линию между двумя существующими точками эскиза.
+        /// Использует общие вершины для формирования замкнутых профилей.
+        /// </summary>
+        /// <param name="startPoint">Начальная точка.</param>
+        /// <param name="endPoint">Конечная точка.</param>
+        internal void CreateLine(
+            SketchPoint startPoint,
+            SketchPoint endPoint)
+        {
+            EnsureSketchIsReady();
+
+            if (startPoint == null || endPoint == null)
+            {
+                throw new ArgumentNullException(
+                    "Точки линии не должны быть null.");
+            }
+
+            _activeSketch.SketchLines.AddByTwoPoints(
+                startPoint,
+                endPoint);
+        }
+
+
         /// <summary>
         /// Выдавливает профиль активного эскиза на заданное расстояние.
         /// Расстояние задается в миллиметрах.

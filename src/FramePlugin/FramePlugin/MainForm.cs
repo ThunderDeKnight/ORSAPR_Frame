@@ -1,11 +1,12 @@
 ﻿
 namespace FramePlugin
 {
+    using Model;
     using System;
     using System.Drawing;
     using System.Globalization;
     using System.Windows.Forms;
-    using Model;
+    using Wrapper;
 
     /// <summary>
     /// Представляет главное окно приложения для построения рамки.
@@ -13,6 +14,7 @@ namespace FramePlugin
     public partial class MainForm : Form
     {
         private readonly Parameters _parameters = new Parameters();
+        private readonly FrameBuilder _builder = new FrameBuilder();
 
         /// <summary>
         /// Инициализирует главное окно и подключает обработчики событий.
@@ -27,6 +29,7 @@ namespace FramePlugin
             textBox_b.Text = _parameters.FrameThickness.ToString(CultureInfo.CurrentCulture);
             textBox_a.Text = _parameters.StandAngle.ToString(CultureInfo.CurrentCulture);
 
+            button_Build.Click -= button_Build_Click;
             button_Build.Click += button_Build_Click;
 
             textBox_L1.Leave += TextBox_FrameWidth_Leave;
@@ -61,13 +64,23 @@ namespace FramePlugin
         }
 
         /// <summary>
-        /// Выполняет условное построение модели рамки.
-        /// Пока реальное взаимодействие с Autodesk Inventor не реализовано.
+        /// Запускает построение модели рамки через Builder.
+        /// Обрабатывает ошибки, возникающие при взаимодействии с Inventor.
         /// </summary>
         private void BuildModel()
         {
-            label_Errors.ForeColor = Color.DarkGreen;
-            label_Errors.Text = "Параметры корректны. Удачная сборка!";
+            try
+            {
+                _builder.Build(_parameters);
+
+                label_Errors.ForeColor = Color.DarkGreen;
+                label_Errors.Text = "Модель успешно построена в Autodesk Inventor!";
+            }
+            catch (Exception exception)
+            {
+                label_Errors.ForeColor = Color.Red;
+                label_Errors.Text = "Ошибка построения: " + exception.Message;
+            }
         }
 
         /// <summary>
