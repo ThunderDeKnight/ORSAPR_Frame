@@ -11,6 +11,7 @@ namespace Model
     /// </summary>
     public class Parameters
     {
+        //TODO: XML-comments
         private const double MinFrameWidth = 120.0;
         private const double MaxFrameWidth = 600.0;
 
@@ -43,6 +44,7 @@ namespace Model
             _standAngle = 15.0;
         }
 
+        //TODO: autoprops
         /// <summary>
         /// Возвращает или задает ширину рамки L1.
         /// </summary>
@@ -249,6 +251,7 @@ namespace Model
             }
             else if (FrameWidth < MinFrameWidth || FrameWidth > MaxFrameWidth)
             {
+                //TODO: use consts
                 errors.Add(
                     "Ширина рамки L1 должна находиться в диапазоне от 120 до 600 мм.");
             }

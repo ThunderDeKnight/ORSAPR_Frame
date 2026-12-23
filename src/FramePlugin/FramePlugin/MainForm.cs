@@ -13,6 +13,7 @@ namespace FramePlugin
     /// </summary>
     public partial class MainForm : Form
     {
+        //TODO: XML-comments
         private readonly Parameters _parameters = new Parameters();
         private readonly FrameBuilder _builder = new FrameBuilder();
 
@@ -23,6 +24,7 @@ namespace FramePlugin
         {
             InitializeComponent();
 
+            //TODO: RSDN
             textBox_L1.Text = _parameters.FrameWidth.ToString(CultureInfo.CurrentCulture);
             textBox_H1.Text = _parameters.FrameHeight.ToString(CultureInfo.CurrentCulture);
             textBox_W.Text = _parameters.BorderWidth.ToString(CultureInfo.CurrentCulture);
@@ -83,6 +85,7 @@ namespace FramePlugin
             }
         }
 
+        //TODO: duplication
         /// <summary>
         /// Обрабатывает потерю фокуса полем ширины рамки L1.
         /// </summary>
