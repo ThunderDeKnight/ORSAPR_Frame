@@ -11,7 +11,7 @@ namespace Model
     /// </summary>
     public class Parameters
     {
-        //TODO: XML-comments
+        //++TODO: XML-comments
         /// <summary>
         /// Минимальная допустимая ширина рамки в миллиметрах.
         /// </summary>
@@ -107,7 +107,7 @@ namespace Model
         }
 
 
-        //TODO: autoprops
+        //++TODO: autoprops
 
         /// <summary>
         /// Возвращает или задает ширину рамки L1 в миллиметрах.
@@ -290,7 +290,7 @@ namespace Model
             else if (FrameWidth < MinFrameWidth ||
                      FrameWidth > MaxFrameWidth)
             {
-                //+TODO: use consts
+                //++TODO: use consts
                 errors[ParameterField.FrameWidth] =
                     $"Ширина рамки L1 должна находиться в диапазоне " +
                     $"от {MinFrameWidth} до {MaxFrameWidth} мм.";

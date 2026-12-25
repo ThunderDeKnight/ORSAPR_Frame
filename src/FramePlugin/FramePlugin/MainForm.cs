@@ -14,7 +14,7 @@ namespace FramePlugin
     /// </summary>
     public partial class MainForm : Form
     {
-        //+TODO: XML-comments
+        //++TODO: XML-comments
         /// <summary>
         /// Содержит параметры создаваемой рамки.
         /// </summary>
@@ -139,7 +139,7 @@ namespace FramePlugin
             }
         }
 
-        //TODO: duplication
+        //++TODO: duplication
         /// <summary>
         /// Выполняет проверку параметров при потере фокуса полем ввода.
         /// </summary>
