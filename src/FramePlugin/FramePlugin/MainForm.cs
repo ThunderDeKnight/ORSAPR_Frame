@@ -3,6 +3,7 @@ namespace FramePlugin
 {
     using Model;
     using System;
+    using System.Collections.Generic;
     using System.Drawing;
     using System.Globalization;
     using System.Windows.Forms;
@@ -13,8 +14,15 @@ namespace FramePlugin
     /// </summary>
     public partial class MainForm : Form
     {
-        //TODO: XML-comments
+        //+TODO: XML-comments
+        /// <summary>
+        /// Содержит параметры создаваемой рамки.
+        /// </summary>
         private readonly Parameters _parameters = new Parameters();
+
+        /// <summary>
+        /// Отвечает за построение трехмерной модели рамки.
+        /// </summary>
         private readonly FrameBuilder _builder = new FrameBuilder();
 
         /// <summary>
@@ -24,36 +32,80 @@ namespace FramePlugin
         {
             InitializeComponent();
 
-            //TODO: RSDN
-            textBox_L1.Text = _parameters.FrameWidth.ToString(CultureInfo.CurrentCulture);
-            textBox_H1.Text = _parameters.FrameHeight.ToString(CultureInfo.CurrentCulture);
-            textBox_W.Text = _parameters.BorderWidth.ToString(CultureInfo.CurrentCulture);
-            textBox_b.Text = _parameters.FrameThickness.ToString(CultureInfo.CurrentCulture);
-            textBox_a.Text = _parameters.StandAngle.ToString(CultureInfo.CurrentCulture);
-
-            button_Build.Click -= button_Build_Click;
-            button_Build.Click += button_Build_Click;
-
-            textBox_L1.Leave += TextBox_FrameWidth_Leave;
-            textBox_H1.Leave += TextBox_FrameHeight_Leave;
-            textBox_W.Leave += TextBox_BorderWidth_Leave;
-            textBox_b.Leave += TextBox_FrameThickness_Leave;
-            textBox_a.Leave += TextBox_StandAngle_Leave;
-
-            textBox_L1.KeyPress += TextBox_OnlyDigitKeyPress;
-            textBox_H1.KeyPress += TextBox_OnlyDigitKeyPress;
-            textBox_W.KeyPress += TextBox_OnlyDigitKeyPress;
-            textBox_b.KeyPress += TextBox_OnlyDigitKeyPress;
-            textBox_a.KeyPress += TextBox_OnlyDigitKeyPress;
-
-            label_Errors.AutoSize = false;
-            label_Errors.TextAlign = ContentAlignment.TopLeft;
+            InitializeParameterFields();
+            RegisterEventHandlers();
+            ConfigureErrorLabel();
 
             SetColors();
         }
 
         /// <summary>
+        /// Заполняет поля ввода начальными значениями параметров.
+        /// </summary>
+        private void InitializeParameterFields()
+        {
+            textBox_L1.Text =
+                _parameters.FrameWidth.ToString(CultureInfo.CurrentCulture);
+
+            textBox_H1.Text =
+                _parameters.FrameHeight.ToString(CultureInfo.CurrentCulture);
+
+            textBox_W.Text =
+                _parameters.BorderWidth.ToString(CultureInfo.CurrentCulture);
+
+            textBox_b.Text =
+                _parameters.FrameThickness.ToString(CultureInfo.CurrentCulture);
+
+            textBox_a.Text =
+                _parameters.StandAngle.ToString(CultureInfo.CurrentCulture);
+        }
+
+        /// <summary>
+        /// Регистрирует обработчики событий элементов интерфейса.
+        /// </summary>
+        private void RegisterEventHandlers()
+        {
+            button_Build.Click -= button_Build_Click;
+            button_Build.Click += button_Build_Click;
+
+            foreach (TextBox textBox in GetParameterTextBoxes())
+            {
+                textBox.Leave -= TextBox_Leave;
+                textBox.Leave += TextBox_Leave;
+
+                textBox.KeyPress -= TextBox_OnlyDigitKeyPress;
+                textBox.KeyPress += TextBox_OnlyDigitKeyPress;
+            }
+        }
+
+        /// <summary>
+        /// Возвращает массив полей ввода пользовательских параметров.
+        /// </summary>
+        /// <returns>Массив TextBox с параметрами рамки.</returns>
+        private TextBox[] GetParameterTextBoxes()
+        {
+            return new[]
+            {
+                textBox_L1,
+                textBox_H1,
+                textBox_W,
+                textBox_b,
+                textBox_a
+            };
+        }
+
+        /// <summary>
+        /// Настраивает отображение сообщений об ошибках.
+        /// </summary>
+        private void ConfigureErrorLabel()
+        {
+            label_Errors.AutoSize = false;
+            label_Errors.TextAlign = ContentAlignment.TopLeft;
+        }
+
+        /// <summary>
         /// Обрабатывает нажатие кнопки построения рамки.
+        /// Перед построением проверяет корректность параметров.
         /// </summary>
         /// <param name="sender">Источник события.</param>
         /// <param name="e">Данные события.</param>
@@ -67,7 +119,7 @@ namespace FramePlugin
 
         /// <summary>
         /// Запускает построение модели рамки через Builder.
-        /// Обрабатывает ошибки, возникающие при взаимодействии с Inventor.
+        /// Обрабатывает ошибки при взаимодействии с Autodesk Inventor.
         /// </summary>
         private void BuildModel()
         {
@@ -76,54 +128,49 @@ namespace FramePlugin
                 _builder.Build(_parameters);
 
                 label_Errors.ForeColor = Color.DarkGreen;
-                label_Errors.Text = "Модель успешно построена в Autodesk Inventor!";
+                label_Errors.Text =
+                    "Модель успешно построена в Autodesk Inventor!";
             }
             catch (Exception exception)
             {
                 label_Errors.ForeColor = Color.Red;
-                label_Errors.Text = "Ошибка построения: " + exception.Message;
+                label_Errors.Text =
+                    "Ошибка построения: " + exception.Message;
             }
         }
 
         //TODO: duplication
         /// <summary>
-        /// Обрабатывает потерю фокуса полем ширины рамки L1.
+        /// Выполняет проверку параметров при потере фокуса полем ввода.
         /// </summary>
-        private void TextBox_FrameWidth_Leave(object sender, EventArgs e)
+        /// <param name="sender">Поле ввода, потерявшее фокус.</param>
+        /// <param name="e">Данные события.</param>
+        private void TextBox_Leave(object sender, EventArgs e)
         {
             ValidateParameters();
         }
 
         /// <summary>
-        /// Обрабатывает потерю фокуса полем высоты рамки H1.
+        /// Ограничивает ввод символов в полях параметров.
+        /// Разрешает цифры, десятичные разделители и управляющие символы.
         /// </summary>
-        private void TextBox_FrameHeight_Leave(object sender, EventArgs e)
+        /// <param name="sender">Источник события.</param>
+        /// <param name="e">Данные о нажатой клавише.</param>
+        private void TextBox_OnlyDigitKeyPress(
+            object sender,
+            KeyPressEventArgs e)
         {
-            ValidateParameters();
-        }
+            char decimalSeparator =
+                CultureInfo.CurrentCulture
+                    .NumberFormat.NumberDecimalSeparator[0];
 
-        /// <summary>
-        /// Обрабатывает потерю фокуса полем ширины окантовки W.
-        /// </summary>
-        private void TextBox_BorderWidth_Leave(object sender, EventArgs e)
-        {
-            ValidateParameters();
-        }
-
-        /// <summary>
-        /// Обрабатывает потерю фокуса полем толщины рамки b.
-        /// </summary>
-        private void TextBox_FrameThickness_Leave(object sender, EventArgs e)
-        {
-            ValidateParameters();
-        }
-
-        /// <summary>
-        /// Обрабатывает потерю фокуса полем угла наклона подставки a.
-        /// </summary>
-        private void TextBox_StandAngle_Leave(object sender, EventArgs e)
-        {
-            ValidateParameters();
+            if (!char.IsControl(e.KeyChar) &&
+                !char.IsDigit(e.KeyChar) &&
+                e.KeyChar != decimalSeparator &&
+                e.KeyChar != '.')
+            {
+                e.Handled = true;
+            }
         }
 
         /// <summary>
@@ -140,14 +187,17 @@ namespace FramePlugin
             _parameters.FrameThickness = ReadNumber(textBox_b);
             _parameters.StandAngle = ReadNumber(textBox_a);
 
-            string errors = _parameters.Validate();
+            IReadOnlyDictionary<Parameters.ParameterField, string> errors =
+                _parameters.ValidateDetailed();
 
-            if (!string.IsNullOrEmpty(errors))
+            if (errors.Count > 0)
             {
                 HighlightValidationErrors(errors);
 
                 label_Errors.ForeColor = Color.Red;
-                label_Errors.Text = errors;
+                label_Errors.Text = string.Join(
+                    Environment.NewLine,
+                    errors.Values);
 
                 return false;
             }
@@ -182,7 +232,9 @@ namespace FramePlugin
         /// <param name="text">Преобразуемая строка.</param>
         /// <param name="value">Результат преобразования.</param>
         /// <returns>True, если преобразование успешно.</returns>
-        private static bool TryParseNumber(string text, out double value)
+        private static bool TryParseNumber(
+            string text,
+            out double value)
         {
             return double.TryParse(
                 text,
@@ -198,67 +250,63 @@ namespace FramePlugin
         }
 
         /// <summary>
-        /// Ограничивает ввод символов в полях параметров.
-        /// Разрешает цифры, десятичные разделители и управляющие символы.
-        /// </summary>
-        /// <param name="sender">Источник события.</param>
-        /// <param name="e">Данные о нажатой клавише.</param>
-        private void TextBox_OnlyDigitKeyPress(object sender, KeyPressEventArgs e)
-        {
-            char decimalSeparator =
-                CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator[0];
-
-            if (!char.IsControl(e.KeyChar) &&
-                !char.IsDigit(e.KeyChar) &&
-                e.KeyChar != decimalSeparator &&
-                e.KeyChar != '.')
-            {
-                e.Handled = true;
-            }
-        }
-
-        /// <summary>
         /// Подсвечивает поля, значения которых не прошли проверку.
+        /// Использует идентификаторы параметров вместо анализа текста ошибок.
         /// </summary>
-        /// <param name="errors">Сообщения об ошибках.</param>
-        private void HighlightValidationErrors(string errors)
+        /// <param name="errors">Словарь обнаруженных ошибок.</param>
+        private void HighlightValidationErrors(
+            IReadOnlyDictionary<Parameters.ParameterField, string> errors)
         {
-            if (errors.Contains("L1"))
+            foreach (Parameters.ParameterField field in errors.Keys)
             {
-                textBox_L1.BackColor = Color.MistyRose;
-            }
+                TextBox textBox = GetTextBox(field);
 
-            if (errors.Contains("H1"))
-            {
-                textBox_H1.BackColor = Color.MistyRose;
-            }
-
-            if (errors.Contains("W"))
-            {
-                textBox_W.BackColor = Color.MistyRose;
-            }
-
-            if (errors.Contains(" b "))
-            {
-                textBox_b.BackColor = Color.MistyRose;
-            }
-
-            if (errors.Contains(" a "))
-            {
-                textBox_a.BackColor = Color.MistyRose;
+                textBox.BackColor = Color.MistyRose;
             }
         }
 
         /// <summary>
-        /// Устанавливает стандартный цвет фона всех полей ввода.
+        /// Возвращает поле ввода по идентификатору параметра.
+        /// </summary>
+        /// <param name="field">Идентификатор параметра.</param>
+        /// <returns>Соответствующее поле ввода.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        /// Возникает, если передан неизвестный идентификатор параметра.
+        /// </exception>
+        private TextBox GetTextBox(Parameters.ParameterField field)
+        {
+            switch (field)
+            {
+                case Parameters.ParameterField.FrameWidth:
+                    return textBox_L1;
+
+                case Parameters.ParameterField.FrameHeight:
+                    return textBox_H1;
+
+                case Parameters.ParameterField.BorderWidth:
+                    return textBox_W;
+
+                case Parameters.ParameterField.FrameThickness:
+                    return textBox_b;
+
+                case Parameters.ParameterField.StandAngle:
+                    return textBox_a;
+
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(field));
+            }
+        }
+
+        /// <summary>
+        /// Устанавливает стандартный цвет фона всех полей ввода
+        /// и сбрасывает предыдущие сообщения.
         /// </summary>
         private void SetColors()
         {
-            textBox_L1.BackColor = SystemColors.Window;
-            textBox_H1.BackColor = SystemColors.Window;
-            textBox_W.BackColor = SystemColors.Window;
-            textBox_b.BackColor = SystemColors.Window;
-            textBox_a.BackColor = SystemColors.Window;
+            foreach (TextBox textBox in GetParameterTextBoxes())
+            {
+                textBox.BackColor = SystemColors.Window;
+            }
 
             label_Errors.ForeColor = SystemColors.ControlText;
             label_Errors.Text = string.Empty;
