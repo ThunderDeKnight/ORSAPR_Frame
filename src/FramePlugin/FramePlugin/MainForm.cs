@@ -32,6 +32,8 @@ namespace FramePlugin
         {
             InitializeComponent();
 
+            checkBox_HasStand.Checked = _parameters.HasStand;
+
             InitializeParameterFields();
             RegisterEventHandlers();
             ConfigureErrorLabel();
@@ -67,6 +69,9 @@ namespace FramePlugin
         {
             button_Build.Click -= button_Build_Click;
             button_Build.Click += button_Build_Click;
+
+            checkBox_HasStand.CheckedChanged -= CheckBox_HasStand_CheckedChanged;
+            checkBox_HasStand.CheckedChanged += CheckBox_HasStand_CheckedChanged;
 
             foreach (TextBox textBox in GetParameterTextBoxes())
             {
@@ -151,6 +156,18 @@ namespace FramePlugin
         }
 
         /// <summary>
+        /// Обрабатывает изменение настройки наличия подставки.
+        /// </summary>
+        /// <param name="sender">Источник события.</param>
+        /// <param name="e">Данные события.</param>
+        private void CheckBox_HasStand_CheckedChanged(
+            object sender,
+            EventArgs e)
+        {
+            _parameters.HasStand = checkBox_HasStand.Checked;
+        }
+
+        /// <summary>
         /// Ограничивает ввод символов в полях параметров.
         /// Разрешает цифры, десятичные разделители и управляющие символы.
         /// </summary>
@@ -186,6 +203,7 @@ namespace FramePlugin
             _parameters.BorderWidth = ReadNumber(textBox_W);
             _parameters.FrameThickness = ReadNumber(textBox_b);
             _parameters.StandAngle = ReadNumber(textBox_a);
+            _parameters.HasStand = checkBox_HasStand.Checked;
 
             IReadOnlyDictionary<Parameters.ParameterField, string> errors =
                 _parameters.ValidateDetailed();

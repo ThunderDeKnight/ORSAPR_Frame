@@ -42,7 +42,10 @@ namespace Wrapper
 
             BuildBackWall(parameters);
             BuildFrame(parameters);
-            BuildStand(parameters);
+            if (parameters.HasStand)
+            {
+                BuildStand(parameters);
+            }
         }
 
         /// <summary>

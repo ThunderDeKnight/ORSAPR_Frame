@@ -104,6 +104,7 @@ namespace Model
             BorderWidth = 15.0;
             FrameThickness = 30.0;
             StandAngle = 15.0;
+            HasStand = true;
         }
 
 
@@ -133,6 +134,11 @@ namespace Model
         /// Возвращает или задает угол наклона подставки a в градусах.
         /// </summary>
         public double StandAngle { get; set; }
+
+        /// <summary>
+        /// Определяет необходимость построения опорной подставки.
+        /// </summary>
+        public bool HasStand { get; set; }
 
         /// <summary>
         /// Возвращает максимально допустимую ширину окантовки
