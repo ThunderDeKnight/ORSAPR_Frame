@@ -1,4 +1,5 @@
-﻿using Model;
+﻿
+using Model;
 using NUnit.Framework;
 using System;
 
@@ -23,6 +24,8 @@ namespace ModelTest
             Assert.That(parameters.BorderWidth, Is.EqualTo(15.0));
             Assert.That(parameters.FrameThickness, Is.EqualTo(30.0));
             Assert.That(parameters.StandAngle, Is.EqualTo(15.0));
+
+            Assert.That(parameters.HasStand, Is.True);
         }
 
         /// <summary>
@@ -37,7 +40,8 @@ namespace ModelTest
                 FrameHeight = 400.0,
                 BorderWidth = 25.0,
                 FrameThickness = 20.0,
-                StandAngle = 30.0
+                StandAngle = 30.0,
+                HasStand = false
             };
 
             Assert.That(parameters.FrameWidth, Is.EqualTo(300.0));
@@ -45,6 +49,27 @@ namespace ModelTest
             Assert.That(parameters.BorderWidth, Is.EqualTo(25.0));
             Assert.That(parameters.FrameThickness, Is.EqualTo(20.0));
             Assert.That(parameters.StandAngle, Is.EqualTo(30.0));
+
+            Assert.That(parameters.HasStand, Is.False);
+        }
+
+        /// <summary>
+        /// Проверяет возможность включения и отключения подставки.
+        /// </summary>
+        [Test]
+        public void HasStand_CanBeEnabledAndDisabled()
+        {
+            Parameters parameters = new Parameters();
+
+            Assert.That(parameters.HasStand, Is.True);
+
+            parameters.HasStand = false;
+
+            Assert.That(parameters.HasStand, Is.False);
+
+            parameters.HasStand = true;
+
+            Assert.That(parameters.HasStand, Is.True);
         }
 
         /// <summary>
@@ -278,7 +303,7 @@ namespace ModelTest
                 Does.Not.Contain("максимально допустимое значение"));
         }
 
-        // Тесты нового метода ValidateDetailed().
+        // Тесты метода ValidateDetailed().
 
         /// <summary>
         /// Проверяет, что при корректных параметрах

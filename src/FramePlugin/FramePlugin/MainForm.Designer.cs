@@ -282,7 +282,7 @@
             this.checkBox_HasStand.AutoSize = true;
             this.checkBox_HasStand.Checked = true;
             this.checkBox_HasStand.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.checkBox_HasStand.Location = new System.Drawing.Point(0, 188);
+            this.checkBox_HasStand.Location = new System.Drawing.Point(7, 191);
             this.checkBox_HasStand.Name = "checkBox_HasStand";
             this.checkBox_HasStand.Size = new System.Drawing.Size(151, 17);
             this.checkBox_HasStand.TabIndex = 15;

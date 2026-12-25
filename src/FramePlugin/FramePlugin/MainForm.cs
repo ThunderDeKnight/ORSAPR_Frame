@@ -47,19 +47,24 @@ namespace FramePlugin
         private void InitializeParameterFields()
         {
             textBox_L1.Text =
-                _parameters.FrameWidth.ToString(CultureInfo.CurrentCulture);
+                _parameters.FrameWidth.ToString(CultureInfo.
+                CurrentCulture);
 
             textBox_H1.Text =
-                _parameters.FrameHeight.ToString(CultureInfo.CurrentCulture);
+                _parameters.FrameHeight.ToString(CultureInfo.
+                CurrentCulture);
 
             textBox_W.Text =
-                _parameters.BorderWidth.ToString(CultureInfo.CurrentCulture);
+                _parameters.BorderWidth.ToString(CultureInfo.
+                CurrentCulture);
 
             textBox_b.Text =
-                _parameters.FrameThickness.ToString(CultureInfo.CurrentCulture);
+                _parameters.FrameThickness.ToString(CultureInfo.
+                CurrentCulture);
 
             textBox_a.Text =
-                _parameters.StandAngle.ToString(CultureInfo.CurrentCulture);
+                _parameters.StandAngle.ToString(CultureInfo.
+                CurrentCulture);
         }
 
         /// <summary>
@@ -70,8 +75,10 @@ namespace FramePlugin
             button_Build.Click -= button_Build_Click;
             button_Build.Click += button_Build_Click;
 
-            checkBox_HasStand.CheckedChanged -= CheckBox_HasStand_CheckedChanged;
-            checkBox_HasStand.CheckedChanged += CheckBox_HasStand_CheckedChanged;
+            checkBox_HasStand.CheckedChanged -= 
+                CheckBox_HasStand_CheckedChanged;
+            checkBox_HasStand.CheckedChanged += 
+                CheckBox_HasStand_CheckedChanged;
 
             foreach (TextBox textBox in GetParameterTextBoxes())
             {
@@ -110,24 +117,47 @@ namespace FramePlugin
 
         /// <summary>
         /// Обрабатывает нажатие кнопки построения рамки.
-        /// Перед построением проверяет корректность параметров.
+        /// Перед построением проверяет параметры и записывает результат в журнал.
         /// </summary>
         /// <param name="sender">Источник события.</param>
         /// <param name="e">Данные события.</param>
         private void button_Build_Click(object sender, EventArgs e)
         {
-            if (ValidateParameters())
+            if (!ValidateParameters())
             {
-                BuildModel();
+                FileLogger.Warning(
+                    "Построение отменено из-за некорректных параметров: " +
+                    _parameters.Validate());
+
+                return;
             }
+
+            BuildModel();
         }
 
         /// <summary>
         /// Запускает построение модели рамки через Builder.
-        /// Обрабатывает ошибки при взаимодействии с Autodesk Inventor.
+        /// Записывает процесс построения и возникающие ошибки в журнал.
         /// </summary>
         private void BuildModel()
         {
+            FileLogger.Info("Начато построение модели рамки.");
+
+            FileLogger.Info(
+                string.Format(
+                    CultureInfo.InvariantCulture,
+                    "Параметры рамки: ширина={0} мм; высота={1} мм; " +
+                    "окантовка={2} мм; толщина={3} мм; угол={4} градусов.",
+                    _parameters.FrameWidth,
+                    _parameters.FrameHeight,
+                    _parameters.BorderWidth,
+                    _parameters.FrameThickness,
+                    _parameters.StandAngle));
+
+            FileLogger.Info(
+                "Наличие подставки: " +
+                (_parameters.HasStand ? "Да." : "Нет."));
+
             try
             {
                 _builder.Build(_parameters);
@@ -135,12 +165,18 @@ namespace FramePlugin
                 label_Errors.ForeColor = Color.DarkGreen;
                 label_Errors.Text =
                     "Модель успешно построена в Autodesk Inventor!";
+
+                FileLogger.Info("Модель успешно построена.");
             }
             catch (Exception exception)
             {
                 label_Errors.ForeColor = Color.Red;
                 label_Errors.Text =
                     "Ошибка построения: " + exception.Message;
+
+                FileLogger.Error(
+                    "Ошибка построения модели рамки.",
+                    exception);
             }
         }
 
@@ -157,6 +193,7 @@ namespace FramePlugin
 
         /// <summary>
         /// Обрабатывает изменение настройки наличия подставки.
+        /// Записывает изменение в журнал работы программы.
         /// </summary>
         /// <param name="sender">Источник события.</param>
         /// <param name="e">Данные события.</param>
@@ -165,6 +202,11 @@ namespace FramePlugin
             EventArgs e)
         {
             _parameters.HasStand = checkBox_HasStand.Checked;
+
+            string standStatus = _parameters.HasStand ? "Да" : "Нет";
+
+            FileLogger.Info(
+                "Изменена настройка наличия подставки: " + standStatus + ".");
         }
 
         /// <summary>
