@@ -18,6 +18,47 @@
         private PlanarSketch _activeSketch;
 
         /// <summary>
+        /// Получает запущенный COM-объект по его программному идентификатору.
+        /// </summary>
+        /// <param name="programId">Программный идентификатор COM-объекта.</param>
+        /// <returns>Ссылка на запущенный COM-объект.</returns>
+        private static object GetRunningComObject(string programId)
+        {
+            Type comType = Type.GetTypeFromProgID(programId);
+
+            if (comType == null)
+            {
+                throw new InvalidOperationException(
+                    "Не удалось определить COM-класс: " + programId);
+            }
+
+            Guid classId = comType.GUID;
+
+            GetActiveObjectNative(
+                ref classId,
+                IntPtr.Zero,
+                out object activeObject);
+
+            return activeObject;
+        }
+
+        /// <summary>
+        /// Получает указатель на зарегистрированный запущенный COM-объект
+        /// с помощью системной библиотеки OLE Automation.
+        /// </summary>
+        /// <param name="classId">Идентификатор COM-класса.</param>
+        /// <param name="reserved">Зарезервированный параметр.</param>
+        /// <param name="activeObject">Полученный COM-объект.</param>
+        [DllImport(
+            "oleaut32.dll",
+            EntryPoint = "GetActiveObject",
+            PreserveSig = false)]
+        private static extern void GetActiveObjectNative(
+            ref Guid classId,
+            IntPtr reserved,
+            [MarshalAs(UnmanagedType.IUnknown)] out object activeObject);
+
+        /// <summary>
         /// Запускает Autodesk Inventor или подключается
         /// к уже запущенному приложению и создает новый документ детали.
         /// </summary>
@@ -27,7 +68,7 @@
             {
                 try
                 {
-                    _inventorApp = (Inventor.Application)Marshal.GetActiveObject(
+                    _inventorApp = (Inventor.Application)GetRunningComObject(
                         "Inventor.Application");
                 }
                 catch (COMException)

@@ -12,6 +12,7 @@
   <Project Path="ModelTest/ModelTest.csproj" Id="aa6d3f1c-1e6c-42a6-84d0-dcbf14cc1f12">
     <Platform Solution="*|x64" Project="x64" />
   </Project>
+  <Project Path="StressTesting/StressTesting.csproj" Id="d5e3fb7d-37bc-453e-8c46-985928bf1847" />
   <Project Path="Wrapper/Wrapper.csproj" Id="9b40f043-8024-45a2-b01f-bd1e4b0b2410">
     <Platform Solution="*|x64" Project="x64" />
   </Project>
