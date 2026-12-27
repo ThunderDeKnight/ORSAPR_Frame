@@ -15,7 +15,7 @@ namespace ModelTest
         /// Проверяет начальные значения параметров.
         /// </summary>
         [Test]
-        public void Constructor_SetsDefaultValues()
+        public void Constructor_DefaultValues()
         {
             Parameters parameters = new Parameters();
 
@@ -32,7 +32,7 @@ namespace ModelTest
         /// Проверяет возможность изменения пользовательских параметров.
         /// </summary>
         [Test]
-        public void Properties_StoreAssignedValues()
+        public void Properties_StoreValues()
         {
             Parameters parameters = new Parameters
             {
@@ -57,7 +57,7 @@ namespace ModelTest
         /// Проверяет возможность включения и отключения подставки.
         /// </summary>
         [Test]
-        public void HasStand_CanBeEnabledAndDisabled()
+        public void HasStand_Toggle()
         {
             Parameters parameters = new Parameters();
 
@@ -76,7 +76,7 @@ namespace ModelTest
         /// Проверяет правильность вычисления геометрических параметров подставки.
         /// </summary>
         [Test]
-        public void ComputedProperties_ReturnCorrectValues()
+        public void ComputedProperties_Calculation()
         {
             Parameters parameters = new Parameters();
 
@@ -96,7 +96,7 @@ namespace ModelTest
         /// Проверяет вычисление максимальной ширины окантовки.
         /// </summary>
         [Test]
-        public void MaxBorderWidth_ReturnsSmallerLimit()
+        public void MaxBorderWidth_Calculation()
         {
             Parameters parameters = new Parameters();
 
@@ -115,7 +115,7 @@ namespace ModelTest
         /// Проверяет успешную валидацию параметров по умолчанию.
         /// </summary>
         [Test]
-        public void Validate_ReturnsEmptyString_WhenParametersAreValid()
+        public void Validate_AcceptsValidParameters()
         {
             Parameters parameters = new Parameters();
 
@@ -154,7 +154,7 @@ namespace ModelTest
         /// Проверяет обнаружение значений за минимальными и максимальными границами.
         /// </summary>
         [Test]
-        public void Validate_DetectsValuesOutsideRanges()
+        public void Validate_RejectsOutOfRangeValues()
         {
             Parameters parameters = new Parameters
             {
@@ -190,7 +190,7 @@ namespace ModelTest
         /// Проверяет обнаружение некорректных значений NaN.
         /// </summary>
         [Test]
-        public void Validate_RejectsNaNValues()
+        public void Validate_RejectsNaN()
         {
             Parameters parameters = new Parameters
             {
@@ -214,7 +214,7 @@ namespace ModelTest
         /// Проверяет обнаружение бесконечных числовых значений.
         /// </summary>
         [Test]
-        public void Validate_RejectsInfinityValues()
+        public void Validate_RejectsInfinity()
         {
             Parameters parameters = new Parameters
             {
@@ -238,7 +238,7 @@ namespace ModelTest
         /// Проверяет ошибку при превышении максимально допустимой ширины окантовки.
         /// </summary>
         [Test]
-        public void Validate_RejectsBorderWidthAboveMaximum()
+        public void Validate_RejectsExcessiveBorderWidth()
         {
             Parameters parameters = new Parameters
             {
@@ -258,7 +258,7 @@ namespace ModelTest
         /// Проверяет принятие ширины окантовки, равной максимально допустимой.
         /// </summary>
         [Test]
-        public void Validate_AcceptsBorderWidthEqualMaximum()
+        public void Validate_AcceptsMaximumBorderWidth()
         {
             Parameters parameters = new Parameters
             {
@@ -275,7 +275,7 @@ namespace ModelTest
         /// если габариты рамки некорректны.
         /// </summary>
         [Test]
-        public void Validate_SkipsBorderMaximumCheck_WhenFrameDimensionsAreInvalid()
+        public void Validate_SkipsBorderCheckForInvalidDimensions()
         {
             Parameters parameters = new Parameters
             {
@@ -310,7 +310,7 @@ namespace ModelTest
         /// структурированный результат не содержит ошибок.
         /// </summary>
         [Test]
-        public void ValidateDetailed_ReturnsEmptyDictionary_WhenParametersAreValid()
+        public void ValidateDetailed_NoErrors()
         {
             Parameters parameters = new Parameters();
 
@@ -324,7 +324,7 @@ namespace ModelTest
         /// при обнаружении ошибки ширины рамки.
         /// </summary>
         [Test]
-        public void ValidateDetailed_ReturnsCorrectFieldForInvalidFrameWidth()
+        public void ValidateDetailed_InvalidFrameWidth()
         {
             Parameters parameters = new Parameters
             {
@@ -345,7 +345,7 @@ namespace ModelTest
         /// значения которых не прошли проверку.
         /// </summary>
         [Test]
-        public void ValidateDetailed_IdentifiesAllInvalidParameters()
+        public void ValidateDetailed_AllInvalidParameters()
         {
             Parameters parameters = new Parameters
             {
@@ -386,7 +386,7 @@ namespace ModelTest
         /// для соответствующего идентификатора параметра.
         /// </summary>
         [Test]
-        public void ValidateDetailed_ReturnsMessageForInvalidParameter()
+        public void ValidateDetailed_ErrorMessage()
         {
             Parameters parameters = new Parameters
             {
@@ -405,7 +405,7 @@ namespace ModelTest
         /// правильно определяется по идентификатору параметра.
         /// </summary>
         [Test]
-        public void ValidateDetailed_IdentifiesBorderWidthError()
+        public void ValidateDetailed_BorderWidthError()
         {
             Parameters parameters = new Parameters
             {
@@ -424,7 +424,7 @@ namespace ModelTest
         /// не формируется ошибка превышения максимальной ширины окантовки.
         /// </summary>
         [Test]
-        public void ValidateDetailed_SkipsBorderMaximumCheck_WhenFrameDimensionsAreInvalid()
+        public void ValidateDetailed_SkipsBorderCheckForInvalidDimensions()
         {
             Parameters parameters = new Parameters
             {
