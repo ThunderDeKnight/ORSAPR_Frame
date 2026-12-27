@@ -1,7 +1,5 @@
-﻿
-namespace StressTesting
+﻿namespace StressTesting
 {
-    using Microsoft.VisualBasic;
     using Model;
     using System;
     using System.ComponentModel;
@@ -13,7 +11,8 @@ namespace StressTesting
     using Wrapper;
 
     /// <summary>
-    /// Выполняет нагрузочное тестирование построения рамки.
+    /// Выполняет нагрузочное тестирование построения рамки
+    /// и сохраняет результаты в CSV-файл.
     /// </summary>
     internal static class Program
     {
@@ -22,6 +21,12 @@ namespace StressTesting
         /// </summary>
         private const double BytesPerGigabyte =
             1024.0 * 1024.0 * 1024.0;
+
+        /// <summary>
+        /// Минимальное рекомендуемое количество успешных итераций.
+        /// Тест не останавливается автоматически после достижения этого значения.
+        /// </summary>
+        private const int RecommendedMinimumIterations = 1000;
 
         /// <summary>
         /// Флаг остановки нагрузочного тестирования.
@@ -59,14 +64,15 @@ namespace StressTesting
         [STAThread]
         private static void Main()
         {
+            Console.OutputEncoding = Encoding.UTF8;
+
             Console.WriteLine("НАГРУЗОЧНОЕ ТЕСТИРОВАНИЕ РАМКИ");
-            Console.WriteLine("----------------------------------");
+            Console.WriteLine("--------------------------------------------");
             Console.WriteLine(
-                "Рекомендуемое количество итераций: 100.");
-
+                "Рекомендуется выполнить не менее " +
+                RecommendedMinimumIterations + " успешных итераций.");
             Console.WriteLine(
-                "Для остановки нажмите Ctrl + C.");
-
+                "Тест продолжает работу до нажатия Ctrl + C.");
             Console.WriteLine();
 
             Console.CancelKeyPress += Console_CancelKeyPress;
@@ -77,15 +83,12 @@ namespace StressTesting
             }
             catch (Exception exception)
             {
-                Console.WriteLine(
-                    "Ошибка нагрузочного тестирования:");
-
+                Console.WriteLine("Ошибка нагрузочного тестирования:");
                 Console.WriteLine(exception);
             }
 
             Console.WriteLine();
-            Console.WriteLine(
-                "Нагрузочное тестирование завершено.");
+            Console.WriteLine("Нагрузочное тестирование завершено.");
         }
 
         /// <summary>
@@ -95,6 +98,7 @@ namespace StressTesting
         {
             FrameBuilder builder = new FrameBuilder();
 
+            // Средние значения параметров согласно диапазонам класса Parameters.
             Parameters parameters = new Parameters
             {
                 FrameWidth = 360.0,
@@ -113,19 +117,26 @@ namespace StressTesting
 
             string fileName = string.Format(
                 CultureInfo.InvariantCulture,
-                "StressTest_{0:yyyyMMdd_HHmmss}.tsv",
+                "StressTest_{0:yyyyMMdd_HHmmss}.csv",
                 DateTime.Now);
 
-            string filePath = Path.Combine(
-                resultsDirectory,
-                fileName);
+            string filePath = Path.Combine(resultsDirectory, fileName);
 
+            Console.WriteLine("Параметры тестирования:");
+            Console.WriteLine("L1 = 360 мм; H1 = 460 мм; W = 75 мм;");
+            Console.WriteLine("b = 25 мм; a = 25°; подставка включена.");
+            Console.WriteLine();
             Console.WriteLine("Файл результатов:");
             Console.WriteLine(filePath);
             Console.WriteLine();
 
             int iteration = 0;
+            int successfulIterations = 0;
+            bool minimumCountReported = false;
 
+            // В CSV используется точка с запятой как разделитель столбцов.
+            // Числа записываются с учетом региональных настроек Windows,
+            // чтобы Excel корректно распознавал десятичный разделитель.
             using (Process currentProcess = Process.GetCurrentProcess())
             using (StreamWriter writer = new StreamWriter(
                 filePath,
@@ -133,47 +144,52 @@ namespace StressTesting
                 new UTF8Encoding(true)))
             {
                 writer.WriteLine(
-                    "Iteration\tBuildTimeMs\tSystemRamUsedGb\tCpuUsagePercent");
+                    "Итерация;Время построения, мс;" +
+                    "Использование ОЗУ системы, ГБ;" +
+                    "Загрузка ЦП тестируемых процессов, %");
 
                 writer.Flush();
 
+                // Цикл продолжается до Ctrl+C или возникновения ошибки.
                 while (!_stopRequested)
                 {
                     iteration++;
 
-                    TimeSpan cpuBefore =
-                        GetTrackedCpuTime(currentProcess);
-
-                    Stopwatch stopwatch = Stopwatch.StartNew();
-
                     double buildTimeMs = 0.0;
                     double usedMemoryGb = 0.0;
-                    double cpuUsage = 0.0;
+                    double cpuUsagePercent = 0.0;
 
+                    bool measurementsCompleted = false;
                     Exception operationError = null;
                     Exception closeError = null;
 
+                    Stopwatch stopwatch = null;
+
                     try
                     {
-                        // Создаем и строим новую деталь Inventor.
+                        TimeSpan cpuBefore =
+                            GetTrackedCpuTime(currentProcess);
+
+                        stopwatch = Stopwatch.StartNew();
+
+                        // Создаем новую деталь Autodesk Inventor.
                         builder.Build(parameters);
 
                         stopwatch.Stop();
 
-                        // Измеряем загрузку CPU после построения.
                         TimeSpan cpuAfter =
                             GetTrackedCpuTime(currentProcess);
 
-                        buildTimeMs =
-                            stopwatch.Elapsed.TotalMilliseconds;
-
-                        cpuUsage = CalculateCpuUsage(
+                        buildTimeMs = stopwatch.Elapsed.TotalMilliseconds;
+                        cpuUsagePercent = CalculateCpuUsage(
                             cpuBefore,
                             cpuAfter,
                             stopwatch.Elapsed);
 
-                        // Измеряем ОЗУ, пока созданный документ открыт.
+                        // Память измеряется, пока построенная деталь открыта.
                         usedMemoryGb = GetUsedSystemMemoryGb();
+
+                        measurementsCompleted = true;
                     }
                     catch (Exception exception)
                     {
@@ -181,9 +197,13 @@ namespace StressTesting
                     }
                     finally
                     {
-                        stopwatch.Stop();
+                        if (stopwatch != null)
+                        {
+                            stopwatch.Stop();
+                        }
 
-                        // Обязательно закрываем текущую деталь.
+                        // Закрываем созданную деталь, чтобы документы Inventor
+                        // не накапливались в течение длительного теста.
                         try
                         {
                             builder.CloseCurrentDocument();
@@ -194,61 +214,111 @@ namespace StressTesting
                         }
                     }
 
-                    // При ошибке построения или измерения останавливаем тест.
+                    // Записываем измерения, если построение и измерения успешны.
+                    // Даже если закрытие документа завершилось ошибкой,
+                    // результаты уже выполненного построения сохраняются.
+                    if (measurementsCompleted)
+                    {
+                        WriteCsvRow(
+                            writer,
+                            iteration,
+                            buildTimeMs,
+                            usedMemoryGb,
+                            cpuUsagePercent);
+
+                        successfulIterations++;
+
+                        // Не выводим сообщение после каждой итерации,
+                        // чтобы не засорять консоль при длительном тесте.
+                        if (successfulIterations == 1 ||
+                            successfulIterations % 10 == 0)
+                        {
+                            Console.WriteLine(
+                                string.Format(
+                                    CultureInfo.CurrentCulture,
+                                    "Успешных итераций: {0}; время: {1:F2} мс; " +
+                                    "ОЗУ: {2:F3} ГБ; ЦП: {3:F2} %",
+                                    successfulIterations,
+                                    buildTimeMs,
+                                    usedMemoryGb,
+                                    cpuUsagePercent));
+                        }
+                    }
+
                     if (operationError != null)
                     {
+                        Console.WriteLine();
                         Console.WriteLine(
-                            "Ошибка построения или измерения:");
-
+                            "Ошибка построения или измерения на итерации " +
+                            iteration + ":");
                         Console.WriteLine(operationError);
                     }
 
-                    // При ошибке закрытия также останавливаем тест,
-                    // чтобы не накапливать открытые документы.
                     if (closeError != null)
                     {
+                        Console.WriteLine();
                         Console.WriteLine(
-                            "Не удалось закрыть документ Inventor:");
-
+                            "Не удалось закрыть документ Inventor после итерации " +
+                            iteration + ":");
                         Console.WriteLine(closeError);
                     }
 
+                    // При ошибке останавливаем тест, чтобы не накапливать
+                    // незакрытые документы и не искажать последующие измерения.
                     if (operationError != null || closeError != null)
                     {
                         break;
                     }
 
-                    // Сохраняем результаты успешной итерации.
-                    writer.WriteLine(
-                        string.Format(
-                            CultureInfo.InvariantCulture,
-                            "{0}\t{1:F2}\t{2:F3}\t{3:F2}",
-                            iteration,
-                            buildTimeMs,
-                            usedMemoryGb,
-                            cpuUsage));
-
-                    writer.Flush();
-
-                    Console.WriteLine(
-                        string.Format(
-                            CultureInfo.InvariantCulture,
-                            "Итерация {0}: время={1:F2} мс; " +
-                            "ОЗУ={2:F3} ГБ; CPU={3:F2} %",
-                            iteration,
-                            buildTimeMs,
-                            usedMemoryGb,
-                            cpuUsage));
+                    if (!minimumCountReported &&
+                        successfulIterations >= RecommendedMinimumIterations)
+                    {
+                        minimumCountReported = true;
+                        Console.WriteLine();
+                        Console.WriteLine(
+                            string.Format(
+                                CultureInfo.InvariantCulture,
+                                "Достигнуто {0} успешных итераций. " +
+                                "Тест продолжается; для завершения нажмите Ctrl + C.",
+                                RecommendedMinimumIterations));
+                    }
                 }
             }
 
             Console.WriteLine();
-            Console.WriteLine("Результаты сохранены.");
-            Console.WriteLine("Выполнено итераций: " + iteration);
+            Console.WriteLine("Результаты сохранены в CSV-файл:");
+            Console.WriteLine(filePath);
+            Console.WriteLine(
+                "Количество успешных итераций: " + successfulIterations);
+            Console.WriteLine("Количество попыток: " + iteration);
         }
 
         /// <summary>
-        /// Получает суммарное время работы CPU приложения и Inventor.
+        /// Записывает результаты одной итерации в CSV-файл.
+        /// </summary>
+        private static void WriteCsvRow(
+            StreamWriter writer,
+            int iteration,
+            double buildTimeMs,
+            double usedMemoryGb,
+            double cpuUsagePercent)
+        {
+            CultureInfo numberCulture = CultureInfo.CurrentCulture;
+
+            string row = string.Join(
+                ";",
+                iteration.ToString(CultureInfo.InvariantCulture),
+                buildTimeMs.ToString("F2", numberCulture),
+                usedMemoryGb.ToString("F3", numberCulture),
+                cpuUsagePercent.ToString("F2", numberCulture));
+
+            writer.WriteLine(row);
+            writer.Flush();
+        }
+
+        /// <summary>
+        /// Получает суммарное время работы ЦП приложения тестирования
+        /// и процессов Autodesk Inventor.
         /// </summary>
         /// <param name="currentProcess">Текущий процесс тестирования.</param>
         /// <returns>Суммарное процессорное время.</returns>
@@ -257,8 +327,7 @@ namespace StressTesting
         {
             currentProcess.Refresh();
 
-            TimeSpan totalCpuTime =
-                currentProcess.TotalProcessorTime;
+            TimeSpan totalCpuTime = currentProcess.TotalProcessorTime;
 
             Process[] inventorProcesses =
                 Process.GetProcessesByName("Inventor");
@@ -270,9 +339,7 @@ namespace StressTesting
                     try
                     {
                         inventorProcess.Refresh();
-
-                        totalCpuTime +=
-                            inventorProcess.TotalProcessorTime;
+                        totalCpuTime += inventorProcess.TotalProcessorTime;
                     }
                     catch (InvalidOperationException)
                     {
@@ -289,12 +356,13 @@ namespace StressTesting
         }
 
         /// <summary>
-        /// Вычисляет среднюю загрузку процессора в процентах.
+        /// Вычисляет среднюю загрузку логических процессоров
+        /// процессами StressTesting и Autodesk Inventor.
         /// </summary>
         /// <param name="cpuBefore">Процессорное время до построения.</param>
         /// <param name="cpuAfter">Процессорное время после построения.</param>
         /// <param name="elapsedTime">Время построения.</param>
-        /// <returns>Загрузка CPU в процентах.</returns>
+        /// <returns>Загрузка ЦП тестируемыми процессами в процентах.</returns>
         private static double CalculateCpuUsage(
             TimeSpan cpuBefore,
             TimeSpan cpuAfter,
@@ -309,8 +377,7 @@ namespace StressTesting
                 (cpuAfter - cpuBefore).TotalMilliseconds;
 
             double availableCpuTimeMs =
-                elapsedTime.TotalMilliseconds *
-                Environment.ProcessorCount;
+                elapsedTime.TotalMilliseconds * Environment.ProcessorCount;
 
             double usage =
                 cpuTimeMs / availableCpuTimeMs * 100.0;
@@ -324,10 +391,10 @@ namespace StressTesting
         /// <returns>Используемая память в гигабайтах.</returns>
         private static double GetUsedSystemMemoryGb()
         {
-            MemoryStatus memoryStatus = new MemoryStatus();
-
-            memoryStatus.Length =
-                (uint)Marshal.SizeOf(typeof(MemoryStatus));
+            MemoryStatus memoryStatus = new MemoryStatus
+            {
+                Length = (uint)Marshal.SizeOf(typeof(MemoryStatus))
+            };
 
             if (!GlobalMemoryStatusEx(ref memoryStatus))
             {
@@ -355,7 +422,7 @@ namespace StressTesting
 
             Console.WriteLine();
             Console.WriteLine(
-                "Получен запрос на остановку тестирования...");
+                "Получен запрос на остановку. Текущая итерация будет завершена.");
         }
     }
 }
