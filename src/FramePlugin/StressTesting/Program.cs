@@ -66,7 +66,7 @@
         {
             Console.OutputEncoding = Encoding.UTF8;
 
-            Console.WriteLine("НАГРУЗОЧНОЕ ТЕСТИРОВАНИЕ РАМКИ");
+            Console.WriteLine("НАГРУЗОЧНОЕ ТЕСТИРОВАНИЕ ПЛАГИНА");
             Console.WriteLine("--------------------------------------------");
             Console.WriteLine(
                 "Рекомендуется выполнить не менее " +
