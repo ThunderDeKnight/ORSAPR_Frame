@@ -48,6 +48,17 @@ namespace Wrapper
             }
         }
 
+
+        /// <summary>
+        /// Закрывает текущий документ Inventor без сохранения.
+        /// Используется при нагрузочном тестировании для освобождения документов.
+        /// </summary>
+        public void CloseCurrentDocument()
+        {
+            _wrapper.CloseCurrentDocument();
+        }
+
+
         /// <summary>
         /// Строит заднюю стенку рамки.
         /// </summary>

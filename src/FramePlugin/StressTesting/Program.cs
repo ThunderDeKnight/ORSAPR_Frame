@@ -1,6 +1,7 @@
 ﻿
 namespace StressTesting
 {
+    using Microsoft.VisualBasic;
     using Model;
     using System;
     using System.ComponentModel;
@@ -12,14 +13,14 @@ namespace StressTesting
     using Wrapper;
 
     /// <summary>
-    /// Выполняет нагрузочное тестирование построителя модели рамки.
+    /// Выполняет нагрузочное тестирование построения рамки.
     /// </summary>
     internal static class Program
     {
         /// <summary>
         /// Количество байтов в одном гигабайте.
         /// </summary>
-        private const double BytesInGigabyte =
+        private const double BytesPerGigabyte =
             1024.0 * 1024.0 * 1024.0;
 
         /// <summary>
@@ -28,9 +29,9 @@ namespace StressTesting
         private static volatile bool _stopRequested;
 
         /// <summary>
-        /// Содержит информацию о состоянии оперативной памяти Windows.
+        /// Структура для получения информации об оперативной памяти Windows.
         /// </summary>
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+        [StructLayout(LayoutKind.Sequential)]
         private struct MemoryStatus
         {
             public uint Length;
@@ -45,26 +46,26 @@ namespace StressTesting
         }
 
         /// <summary>
-        /// Получает сведения об использовании физической памяти Windows.
+        /// Получает сведения об использовании физической памяти системы.
         /// </summary>
-        /// <param name="memoryStatus">Структура с информацией о памяти.</param>
-        /// <returns>True, если получение информации прошло успешно.</returns>
         [DllImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GlobalMemoryStatusEx(
             ref MemoryStatus memoryStatus);
 
         /// <summary>
-        /// Главная точка входа программы.
+        /// Главная точка входа приложения.
         /// </summary>
         [STAThread]
         private static void Main()
         {
             Console.WriteLine("НАГРУЗОЧНОЕ ТЕСТИРОВАНИЕ РАМКИ");
             Console.WriteLine("----------------------------------");
+            Console.WriteLine(
+                "Рекомендуемое количество итераций: 100.");
 
             Console.WriteLine(
-                "Для остановки тестирования нажмите Ctrl + C.");
+                "Для остановки нажмите Ctrl + C.");
 
             Console.WriteLine();
 
@@ -83,134 +84,18 @@ namespace StressTesting
             }
 
             Console.WriteLine();
-            Console.WriteLine("Нагрузочное тестирование завершено.");
+            Console.WriteLine(
+                "Нагрузочное тестирование завершено.");
         }
 
         /// <summary>
-        /// Запускает основной цикл нагрузочного тестирования.
+        /// Создает объекты тестирования и запускает цикл построения моделей.
         /// </summary>
         private static void RunStressTesting()
         {
-            // Создаем один объект построителя.
             FrameBuilder builder = new FrameBuilder();
 
-            // Создаем параметры со средними значениями.
-            Parameters parameters = CreateAverageParameters();
-
-            // Получаем текущий процесс StressTesting.
-            using (Process currentProcess = Process.GetCurrentProcess())
-            {
-                // Создаем папку для результатов тестирования.
-                string resultsDirectory = Path.Combine(
-                    AppContext.BaseDirectory,
-                    "StressTestResults");
-
-                Directory.CreateDirectory(resultsDirectory);
-
-                // Формируем имя файла с учетом даты и времени запуска.
-                string fileName = string.Format(
-                    CultureInfo.InvariantCulture,
-                    "StressTest_{0:yyyyMMdd_HHmmss}.tsv",
-                    DateTime.Now);
-
-                string filePath = Path.Combine(
-                    resultsDirectory,
-                    fileName);
-
-                Console.WriteLine("Файл результатов:");
-                Console.WriteLine(filePath);
-                Console.WriteLine();
-
-                using (StreamWriter writer = new StreamWriter(
-                    filePath,
-                    false,
-                    new UTF8Encoding(true)))
-                {
-                    WriteHeader(writer);
-
-                    int iteration = 0;
-
-                    while (!_stopRequested)
-                    {
-                        try
-                        {
-                            iteration++;
-
-                            // Получаем время работы CPU до построения.
-                            TimeSpan cpuTimeBefore =
-                                GetTrackedCpuTime(currentProcess);
-
-                            // Измеряем время построения модели.
-                            Stopwatch stopWatch = Stopwatch.StartNew();
-
-                            builder.Build(parameters);
-
-                            stopWatch.Stop();
-
-                            // Получаем время работы CPU после построения.
-                            TimeSpan cpuTimeAfter =
-                                GetTrackedCpuTime(currentProcess);
-
-                            // Вычисляем загрузку процессора.
-                            double cpuUsage = CalculateCpuUsage(
-                                cpuTimeBefore,
-                                cpuTimeAfter,
-                                stopWatch.Elapsed);
-
-                            // Получаем используемую системную память.
-                            double usedMemory = GetUsedSystemMemoryGb();
-
-                            // Записываем результаты в файл.
-                            WriteIterationResult(
-                                writer,
-                                iteration,
-                                stopWatch.Elapsed.TotalMilliseconds,
-                                usedMemory,
-                                cpuUsage);
-
-                            Console.WriteLine(
-                                string.Format(
-                                    CultureInfo.InvariantCulture,
-                                    "Итерация {0}: время={1:F2} мс; " +
-                                    "ОЗУ={2:F2} ГБ; CPU={3:F2} %",
-                                    iteration,
-                                    stopWatch.Elapsed.TotalMilliseconds,
-                                    usedMemory,
-                                    cpuUsage));
-                        }
-                        catch (Exception exception)
-                        {
-                            writer.WriteLine(
-                                "# Ошибка на итерации {0}: {1}",
-                                iteration,
-                                exception);
-
-                            writer.Flush();
-
-                            Console.WriteLine(
-                                "Построение завершилось ошибкой.");
-
-                            Console.WriteLine(exception.Message);
-
-                            break;
-                        }
-                    }
-
-                    writer.Flush();
-                }
-
-                Console.WriteLine();
-                Console.WriteLine("Результаты сохранены.");
-            }
-        }
-
-        /// <summary>
-        /// Создает параметры рамки со средними допустимыми значениями.
-        /// </summary>
-        /// <returns>Объект Parameters с начальными параметрами.</returns>
-        private static Parameters CreateAverageParameters()
-        {
-            return new Parameters
+            Parameters parameters = new Parameters
             {
                 FrameWidth = 360.0,
                 FrameHeight = 460.0,
@@ -219,58 +104,161 @@ namespace StressTesting
                 StandAngle = 25.0,
                 HasStand = true
             };
+
+            string resultsDirectory = Path.Combine(
+                AppContext.BaseDirectory,
+                "StressTestResults");
+
+            Directory.CreateDirectory(resultsDirectory);
+
+            string fileName = string.Format(
+                CultureInfo.InvariantCulture,
+                "StressTest_{0:yyyyMMdd_HHmmss}.tsv",
+                DateTime.Now);
+
+            string filePath = Path.Combine(
+                resultsDirectory,
+                fileName);
+
+            Console.WriteLine("Файл результатов:");
+            Console.WriteLine(filePath);
+            Console.WriteLine();
+
+            int iteration = 0;
+
+            using (Process currentProcess = Process.GetCurrentProcess())
+            using (StreamWriter writer = new StreamWriter(
+                filePath,
+                false,
+                new UTF8Encoding(true)))
+            {
+                writer.WriteLine(
+                    "Iteration\tBuildTimeMs\tSystemRamUsedGb\tCpuUsagePercent");
+
+                writer.Flush();
+
+                while (!_stopRequested)
+                {
+                    iteration++;
+
+                    TimeSpan cpuBefore =
+                        GetTrackedCpuTime(currentProcess);
+
+                    Stopwatch stopwatch = Stopwatch.StartNew();
+
+                    double buildTimeMs = 0.0;
+                    double usedMemoryGb = 0.0;
+                    double cpuUsage = 0.0;
+
+                    Exception operationError = null;
+                    Exception closeError = null;
+
+                    try
+                    {
+                        // Создаем и строим новую деталь Inventor.
+                        builder.Build(parameters);
+
+                        stopwatch.Stop();
+
+                        // Измеряем загрузку CPU после построения.
+                        TimeSpan cpuAfter =
+                            GetTrackedCpuTime(currentProcess);
+
+                        buildTimeMs =
+                            stopwatch.Elapsed.TotalMilliseconds;
+
+                        cpuUsage = CalculateCpuUsage(
+                            cpuBefore,
+                            cpuAfter,
+                            stopwatch.Elapsed);
+
+                        // Измеряем ОЗУ, пока созданный документ открыт.
+                        usedMemoryGb = GetUsedSystemMemoryGb();
+                    }
+                    catch (Exception exception)
+                    {
+                        operationError = exception;
+                    }
+                    finally
+                    {
+                        stopwatch.Stop();
+
+                        // Обязательно закрываем текущую деталь.
+                        try
+                        {
+                            builder.CloseCurrentDocument();
+                        }
+                        catch (Exception exception)
+                        {
+                            closeError = exception;
+                        }
+                    }
+
+                    // При ошибке построения или измерения останавливаем тест.
+                    if (operationError != null)
+                    {
+                        Console.WriteLine(
+                            "Ошибка построения или измерения:");
+
+                        Console.WriteLine(operationError);
+                    }
+
+                    // При ошибке закрытия также останавливаем тест,
+                    // чтобы не накапливать открытые документы.
+                    if (closeError != null)
+                    {
+                        Console.WriteLine(
+                            "Не удалось закрыть документ Inventor:");
+
+                        Console.WriteLine(closeError);
+                    }
+
+                    if (operationError != null || closeError != null)
+                    {
+                        break;
+                    }
+
+                    // Сохраняем результаты успешной итерации.
+                    writer.WriteLine(
+                        string.Format(
+                            CultureInfo.InvariantCulture,
+                            "{0}\t{1:F2}\t{2:F3}\t{3:F2}",
+                            iteration,
+                            buildTimeMs,
+                            usedMemoryGb,
+                            cpuUsage));
+
+                    writer.Flush();
+
+                    Console.WriteLine(
+                        string.Format(
+                            CultureInfo.InvariantCulture,
+                            "Итерация {0}: время={1:F2} мс; " +
+                            "ОЗУ={2:F3} ГБ; CPU={3:F2} %",
+                            iteration,
+                            buildTimeMs,
+                            usedMemoryGb,
+                            cpuUsage));
+                }
+            }
+
+            Console.WriteLine();
+            Console.WriteLine("Результаты сохранены.");
+            Console.WriteLine("Выполнено итераций: " + iteration);
         }
 
         /// <summary>
-        /// Записывает заголовки столбцов в файл результатов.
-        /// </summary>
-        /// <param name="writer">Поток записи.</param>
-        private static void WriteHeader(StreamWriter writer)
-        {
-            writer.WriteLine(
-                "Iteration\tBuildTimeMs\tSystemRamUsedGb\tCpuUsagePercent");
-
-            writer.Flush();
-        }
-
-        /// <summary>
-        /// Записывает результаты одной итерации в файл.
-        /// </summary>
-        /// <param name="writer">Поток записи.</param>
-        /// <param name="iteration">Номер итерации.</param>
-        /// <param name="buildTimeMs">Время построения в миллисекундах.</param>
-        /// <param name="usedMemoryGb">Используемая память в гигабайтах.</param>
-        /// <param name="cpuUsage">Загрузка процессора в процентах.</param>
-        private static void WriteIterationResult(
-            StreamWriter writer,
-            int iteration,
-            double buildTimeMs,
-            double usedMemoryGb,
-            double cpuUsage)
-        {
-            writer.WriteLine(
-                string.Join(
-                    "\t",
-                    iteration.ToString(CultureInfo.InvariantCulture),
-                    buildTimeMs.ToString("F2", CultureInfo.InvariantCulture),
-                    usedMemoryGb.ToString("F3", CultureInfo.InvariantCulture),
-                    cpuUsage.ToString("F2", CultureInfo.InvariantCulture)));
-
-            // Сохраняем результат сразу после каждой итерации.
-            writer.Flush();
-        }
-
-        /// <summary>
-        /// Получает общее время работы процессора для приложения
-        /// StressTesting и процессов Autodesk Inventor.
+        /// Получает суммарное время работы CPU приложения и Inventor.
         /// </summary>
         /// <param name="currentProcess">Текущий процесс тестирования.</param>
         /// <returns>Суммарное процессорное время.</returns>
-        private static TimeSpan GetTrackedCpuTime(Process currentProcess)
+        private static TimeSpan GetTrackedCpuTime(
+            Process currentProcess)
         {
             currentProcess.Refresh();
 
-            TimeSpan totalCpuTime = currentProcess.TotalProcessorTime;
+            TimeSpan totalCpuTime =
+                currentProcess.TotalProcessorTime;
 
             Process[] inventorProcesses =
                 Process.GetProcessesByName("Inventor");
@@ -288,7 +276,11 @@ namespace StressTesting
                     }
                     catch (InvalidOperationException)
                     {
-                        // Процесс мог завершиться во время измерения.
+                        // Процесс Inventor мог завершиться во время измерения.
+                    }
+                    catch (Win32Exception)
+                    {
+                        // Недостаточно прав для получения информации о процессе.
                     }
                 }
             }
@@ -297,15 +289,15 @@ namespace StressTesting
         }
 
         /// <summary>
-        /// Вычисляет среднюю загрузку процессора за время построения.
+        /// Вычисляет среднюю загрузку процессора в процентах.
         /// </summary>
-        /// <param name="cpuTimeBefore">Процессорное время до построения.</param>
-        /// <param name="cpuTimeAfter">Процессорное время после построения.</param>
-        /// <param name="elapsedTime">Время выполнения построения.</param>
-        /// <returns>Загрузка процессора в процентах.</returns>
+        /// <param name="cpuBefore">Процессорное время до построения.</param>
+        /// <param name="cpuAfter">Процессорное время после построения.</param>
+        /// <param name="elapsedTime">Время построения.</param>
+        /// <returns>Загрузка CPU в процентах.</returns>
         private static double CalculateCpuUsage(
-            TimeSpan cpuTimeBefore,
-            TimeSpan cpuTimeAfter,
+            TimeSpan cpuBefore,
+            TimeSpan cpuAfter,
             TimeSpan elapsedTime)
         {
             if (elapsedTime.TotalMilliseconds <= 0.0)
@@ -314,18 +306,22 @@ namespace StressTesting
             }
 
             double cpuTimeMs =
-                (cpuTimeAfter - cpuTimeBefore).TotalMilliseconds;
+                (cpuAfter - cpuBefore).TotalMilliseconds;
 
             double availableCpuTimeMs =
-                elapsedTime.TotalMilliseconds * Environment.ProcessorCount;
+                elapsedTime.TotalMilliseconds *
+                Environment.ProcessorCount;
 
-            return cpuTimeMs / availableCpuTimeMs * 100.0;
+            double usage =
+                cpuTimeMs / availableCpuTimeMs * 100.0;
+
+            return Math.Max(0.0, Math.Min(100.0, usage));
         }
 
         /// <summary>
         /// Получает объем используемой оперативной памяти всей системы.
         /// </summary>
-        /// <returns>Используемая оперативная память в гигабайтах.</returns>
+        /// <returns>Используемая память в гигабайтах.</returns>
         private static double GetUsedSystemMemoryGb()
         {
             MemoryStatus memoryStatus = new MemoryStatus();
@@ -344,20 +340,17 @@ namespace StressTesting
                 memoryStatus.TotalPhysicalMemory -
                 memoryStatus.AvailablePhysicalMemory;
 
-            return usedMemoryBytes / BytesInGigabyte;
+            return usedMemoryBytes / BytesPerGigabyte;
         }
 
         /// <summary>
         /// Обрабатывает запрос на остановку нагрузочного тестирования.
         /// </summary>
-        /// <param name="sender">Источник события.</param>
-        /// <param name="e">Данные события.</param>
         private static void Console_CancelKeyPress(
             object sender,
             ConsoleCancelEventArgs e)
         {
             e.Cancel = true;
-
             _stopRequested = true;
 
             Console.WriteLine();
