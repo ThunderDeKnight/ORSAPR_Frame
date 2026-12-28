@@ -11,7 +11,6 @@ namespace Model
     /// </summary>
     public class Parameters
     {
-        //++TODO: XML-comments
         /// <summary>
         /// Минимальная допустимая ширина рамки в миллиметрах.
         /// </summary>
@@ -82,11 +81,13 @@ namespace Model
         /// </summary>
         private const double DegreesToRadiansCoefficient = Math.PI / 180.0;
 
+        //TODO: RSDN
         /// <summary>
         /// Определяет параметр рамки, для которого обнаружена ошибка.
         /// </summary>
         public enum ParameterField
         {
+            //TODO: XML-comments
             FrameWidth,
             FrameHeight,
             BorderWidth,
@@ -106,9 +107,6 @@ namespace Model
             StandAngle = 15.0;
             HasStand = true;
         }
-
-
-        //++TODO: autoprops
 
         /// <summary>
         /// Возвращает или задает ширину рамки L1 в миллиметрах.
@@ -296,7 +294,6 @@ namespace Model
             else if (FrameWidth < MinFrameWidth ||
                      FrameWidth > MaxFrameWidth)
             {
-                //++TODO: use consts
                 errors[ParameterField.FrameWidth] =
                     $"Ширина рамки L1 должна находиться в диапазоне " +
                     $"от {MinFrameWidth} до {MaxFrameWidth} мм.";

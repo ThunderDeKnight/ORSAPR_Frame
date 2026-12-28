@@ -10,6 +10,7 @@
     /// </summary>
     internal class InventorWrapper
     {
+        //TODO: XML-comments
         private const double MillimetersPerCentimeter = 10.0;
 
         private Inventor.Application _inventorApp;

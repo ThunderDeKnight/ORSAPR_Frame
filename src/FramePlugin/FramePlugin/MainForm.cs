@@ -14,7 +14,6 @@ namespace FramePlugin
     /// </summary>
     public partial class MainForm : Form
     {
-        //++TODO: XML-comments
         /// <summary>
         /// Содержит параметры создаваемой рамки.
         /// </summary>
@@ -180,7 +179,6 @@ namespace FramePlugin
             }
         }
 
-        //++TODO: duplication
         /// <summary>
         /// Выполняет проверку параметров при потере фокуса полем ввода.
         /// </summary>
@@ -335,6 +333,7 @@ namespace FramePlugin
         /// </exception>
         private TextBox GetTextBox(Parameters.ParameterField field)
         {
+            //TODO: словарь?
             switch (field)
             {
                 case Parameters.ParameterField.FrameWidth:

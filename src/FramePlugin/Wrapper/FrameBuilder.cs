@@ -10,6 +10,7 @@ namespace Wrapper
     /// </summary>
     public class FrameBuilder
     {
+        //TODO: XML-comments
         private readonly InventorWrapper _wrapper;
 
         /// <summary>
