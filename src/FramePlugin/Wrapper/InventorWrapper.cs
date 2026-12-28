@@ -10,12 +10,32 @@
     /// </summary>
     internal class InventorWrapper
     {
-        //TODO: XML-comments
+        //TODO: XML-comments +
+        /// <summary>
+        /// Коэффициент преобразования миллиметров 
+        /// во внутренние единицы Inventor (сантиметры).
+        /// </summary>
         private const double MillimetersPerCentimeter = 10.0;
 
+        /// <summary>
+        /// Ссылка на экземпляр приложения Autodesk Inventor.
+        /// </summary>
         private Inventor.Application _inventorApp;
+
+        /// <summary>
+        /// Ссылка на текущий рабочий документ детали.
+        /// </summary>
         private PartDocument _document;
+
+        /// <summary>
+        /// Определение компонента детали, 
+        /// предоставляющее доступ к конструктивным элементам.
+        /// </summary>
         private PartComponentDefinition _partDef;
+
+        /// <summary>
+        /// Ссылка на текущий активный эскиз детали.
+        /// </summary>
         private PlanarSketch _activeSketch;
 
         /// <summary>

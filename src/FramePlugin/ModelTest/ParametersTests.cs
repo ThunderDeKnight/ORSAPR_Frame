@@ -5,16 +5,10 @@ using System;
 
 namespace ModelTest
 {
-    //TODO: В модульных тестах не надо ставить XML комментарии, т.к. его части отдельно не вызываются, комментарии ставятся только к общим вызываемым частям (константам, например). Для самих тестов достаточно TestName.
-    /// <summary>
-    /// Содержит модульные тесты класса Parameters.
-    /// </summary>
+    //TODO: В модульных тестах не надо ставить XML комментарии, т.к. его части отдельно не вызываются, комментарии ставятся только к общим вызываемым частям (константам, например). Для самих тестов достаточно TestName. +
     [TestFixture]
     public class ParametersTests
     {
-        /// <summary>
-        /// Проверяет начальные значения параметров.
-        /// </summary>
         [Test]
         public void Constructor_DefaultValues()
         {
@@ -29,9 +23,6 @@ namespace ModelTest
             Assert.That(parameters.HasStand, Is.True);
         }
 
-        /// <summary>
-        /// Проверяет возможность изменения пользовательских параметров.
-        /// </summary>
         [Test]
         public void Properties_StoreValues()
         {
@@ -54,9 +45,6 @@ namespace ModelTest
             Assert.That(parameters.HasStand, Is.False);
         }
 
-        /// <summary>
-        /// Проверяет возможность включения и отключения подставки.
-        /// </summary>
         [Test]
         public void HasStand_Toggle()
         {
@@ -73,9 +61,6 @@ namespace ModelTest
             Assert.That(parameters.HasStand, Is.True);
         }
 
-        /// <summary>
-        /// Проверяет правильность вычисления геометрических параметров подставки.
-        /// </summary>
         [Test]
         public void ComputedProperties_Calculation()
         {
@@ -93,9 +78,6 @@ namespace ModelTest
                 Is.EqualTo(expectedLength).Within(0.000001));
         }
 
-        /// <summary>
-        /// Проверяет вычисление максимальной ширины окантовки.
-        /// </summary>
         [Test]
         public void MaxBorderWidth_Calculation()
         {
@@ -112,9 +94,6 @@ namespace ModelTest
             Assert.That(parameters.MaxBorderWidth, Is.EqualTo(35.0));
         }
 
-        /// <summary>
-        /// Проверяет успешную валидацию параметров по умолчанию.
-        /// </summary>
         [Test]
         public void Validate_AcceptsValidParameters()
         {
@@ -125,9 +104,6 @@ namespace ModelTest
             Assert.That(errors, Is.Empty);
         }
 
-        /// <summary>
-        /// Проверяет принятие граничных минимальных и максимальных значений.
-        /// </summary>
         [Test]
         public void Validate_AcceptsBoundaryValues()
         {
@@ -151,9 +127,6 @@ namespace ModelTest
             Assert.That(parameters.Validate(), Is.Empty);
         }
 
-        /// <summary>
-        /// Проверяет обнаружение значений за минимальными и максимальными границами.
-        /// </summary>
         [Test]
         public void Validate_RejectsOutOfRangeValues()
         {
@@ -187,9 +160,6 @@ namespace ModelTest
             Assert.That(errors, Does.Contain("Угол наклона"));
         }
 
-        /// <summary>
-        /// Проверяет обнаружение некорректных значений NaN.
-        /// </summary>
         [Test]
         public void Validate_RejectsNaN()
         {
@@ -211,9 +181,6 @@ namespace ModelTest
             Assert.That(errors, Does.Contain("Угол наклона"));
         }
 
-        /// <summary>
-        /// Проверяет обнаружение бесконечных числовых значений.
-        /// </summary>
         [Test]
         public void Validate_RejectsInfinity()
         {
@@ -235,9 +202,6 @@ namespace ModelTest
             Assert.That(errors, Does.Contain("Угол наклона"));
         }
 
-        /// <summary>
-        /// Проверяет ошибку при превышении максимально допустимой ширины окантовки.
-        /// </summary>
         [Test]
         public void Validate_RejectsExcessiveBorderWidth()
         {
@@ -255,9 +219,6 @@ namespace ModelTest
                 Does.Contain("максимально допустимое значение"));
         }
 
-        /// <summary>
-        /// Проверяет принятие ширины окантовки, равной максимально допустимой.
-        /// </summary>
         [Test]
         public void Validate_AcceptsMaximumBorderWidth()
         {
@@ -271,10 +232,6 @@ namespace ModelTest
             Assert.That(parameters.Validate(), Is.Empty);
         }
 
-        /// <summary>
-        /// Проверяет пропуск проверки верхней границы окантовки,
-        /// если габариты рамки некорректны.
-        /// </summary>
         [Test]
         public void Validate_SkipsBorderCheckForInvalidDimensions()
         {
@@ -304,12 +261,6 @@ namespace ModelTest
                 Does.Not.Contain("максимально допустимое значение"));
         }
 
-        // Тесты метода ValidateDetailed().
-
-        /// <summary>
-        /// Проверяет, что при корректных параметрах
-        /// структурированный результат не содержит ошибок.
-        /// </summary>
         [Test]
         public void ValidateDetailed_NoErrors()
         {
@@ -320,10 +271,6 @@ namespace ModelTest
             Assert.That(errors, Is.Empty);
         }
 
-        /// <summary>
-        /// Проверяет определение правильного параметра
-        /// при обнаружении ошибки ширины рамки.
-        /// </summary>
         [Test]
         public void ValidateDetailed_InvalidFrameWidth()
         {
@@ -341,10 +288,6 @@ namespace ModelTest
                 Is.True);
         }
 
-        /// <summary>
-        /// Проверяет правильное определение всех параметров,
-        /// значения которых не прошли проверку.
-        /// </summary>
         [Test]
         public void ValidateDetailed_AllInvalidParameters()
         {
@@ -382,10 +325,6 @@ namespace ModelTest
                 Is.True);
         }
 
-        /// <summary>
-        /// Проверяет наличие сообщения об ошибке
-        /// для соответствующего идентификатора параметра.
-        /// </summary>
         [Test]
         public void ValidateDetailed_ErrorMessage()
         {
@@ -401,10 +340,6 @@ namespace ModelTest
                 Does.Contain("Ширина рамки"));
         }
 
-        /// <summary>
-        /// Проверяет, что ошибка ширины окантовки
-        /// правильно определяется по идентификатору параметра.
-        /// </summary>
         [Test]
         public void ValidateDetailed_BorderWidthError()
         {
@@ -420,10 +355,6 @@ namespace ModelTest
                 Is.True);
         }
 
-        /// <summary>
-        /// Проверяет, что при некорректных габаритах рамки
-        /// не формируется ошибка превышения максимальной ширины окантовки.
-        /// </summary>
         [Test]
         public void ValidateDetailed_SkipsBorderCheckForInvalidDimensions()
         {

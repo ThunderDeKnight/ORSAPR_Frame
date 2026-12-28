@@ -81,17 +81,36 @@ namespace Model
         /// </summary>
         private const double DegreesToRadiansCoefficient = Math.PI / 180.0;
 
-        //TODO: RSDN
+        //TODO: RSDN +
         /// <summary>
         /// Определяет параметр рамки, для которого обнаружена ошибка.
         /// </summary>
         public enum ParameterField
         {
-            //TODO: XML-comments
+            //TODO: XML-comments +
+            /// <summary>
+            /// Ширина рамки L1.
+            /// </summary>
             FrameWidth,
+
+            /// <summary>
+            /// Высота рамки H1.
+            /// </summary>
             FrameHeight,
+
+            /// <summary>
+            /// Ширина окантовки W.
+            /// </summary>
             BorderWidth,
+
+            /// <summary>
+            /// Толщина рамки b.
+            /// </summary>
             FrameThickness,
+
+            /// <summary>
+            /// Угол наклона подставки a.
+            /// </summary>
             StandAngle
         }
 
@@ -210,7 +229,8 @@ namespace Model
         /// Для каждой ошибки указывается соответствующий параметр.
         /// </summary>
         /// <returns>
-        /// Словарь, содержащий идентификаторы параметров и сообщения об ошибках.
+        /// Словарь, содержащий идентификаторы параметров 
+        /// и сообщения об ошибках.
         /// Если ошибок нет, возвращается пустой словарь.
         /// </returns>
         public IReadOnlyDictionary<ParameterField, string> ValidateDetailed()
@@ -397,7 +417,8 @@ namespace Model
             {
                 errors[ParameterField.StandAngle] =
                     $"Угол наклона подставки a должен находиться " +
-                    $"в диапазоне от {MinStandAngle} до {MaxStandAngle} градусов.";
+                    $"в диапазоне от {MinStandAngle} до " +
+                    $"{MaxStandAngle} градусов.";
             }
         }
     }

@@ -1,11 +1,11 @@
-﻿
-namespace FramePlugin
+﻿namespace FramePlugin
 {
     using Model;
     using System;
     using System.Collections.Generic;
     using System.Drawing;
     using System.Globalization;
+    using System.Linq;
     using System.Windows.Forms;
     using Wrapper;
 
@@ -25,18 +25,30 @@ namespace FramePlugin
         private readonly FrameBuilder _builder = new FrameBuilder();
 
         /// <summary>
+        /// Словарь соответствия идентификаторов параметров и полей ввода интерфейса.
+        /// </summary>
+        private readonly Dictionary<Parameters.ParameterField, TextBox> _textBoxesByField;
+
+        /// <summary>
         /// Инициализирует главное окно и подключает обработчики событий.
         /// </summary>
         public MainForm()
         {
             InitializeComponent();
 
-            checkBox_HasStand.Checked = _parameters.HasStand;
+            _textBoxesByField = new Dictionary<Parameters.ParameterField, TextBox>
+            {
+                { Parameters.ParameterField.FrameWidth, textBox_L1 },
+                { Parameters.ParameterField.FrameHeight, textBox_H1 },
+                { Parameters.ParameterField.BorderWidth, textBox_W },
+                { Parameters.ParameterField.FrameThickness, textBox_b },
+                { Parameters.ParameterField.StandAngle, textBox_a }
+            };
 
+            checkBox_HasStand.Checked = _parameters.HasStand;
             InitializeParameterFields();
             RegisterEventHandlers();
             ConfigureErrorLabel();
-
             SetColors();
         }
 
@@ -46,24 +58,15 @@ namespace FramePlugin
         private void InitializeParameterFields()
         {
             textBox_L1.Text =
-                _parameters.FrameWidth.ToString(CultureInfo.
-                CurrentCulture);
-
+                _parameters.FrameWidth.ToString(CultureInfo.CurrentCulture);
             textBox_H1.Text =
-                _parameters.FrameHeight.ToString(CultureInfo.
-                CurrentCulture);
-
+                _parameters.FrameHeight.ToString(CultureInfo.CurrentCulture);
             textBox_W.Text =
-                _parameters.BorderWidth.ToString(CultureInfo.
-                CurrentCulture);
-
+                _parameters.BorderWidth.ToString(CultureInfo.CurrentCulture);
             textBox_b.Text =
-                _parameters.FrameThickness.ToString(CultureInfo.
-                CurrentCulture);
-
+                _parameters.FrameThickness.ToString(CultureInfo.CurrentCulture);
             textBox_a.Text =
-                _parameters.StandAngle.ToString(CultureInfo.
-                CurrentCulture);
+                _parameters.StandAngle.ToString(CultureInfo.CurrentCulture);
         }
 
         /// <summary>
@@ -73,36 +76,25 @@ namespace FramePlugin
         {
             button_Build.Click -= button_Build_Click;
             button_Build.Click += button_Build_Click;
-
-            checkBox_HasStand.CheckedChanged -= 
-                CheckBox_HasStand_CheckedChanged;
-            checkBox_HasStand.CheckedChanged += 
-                CheckBox_HasStand_CheckedChanged;
+            checkBox_HasStand.CheckedChanged -= CheckBox_HasStand_CheckedChanged;
+            checkBox_HasStand.CheckedChanged += CheckBox_HasStand_CheckedChanged;
 
             foreach (TextBox textBox in GetParameterTextBoxes())
             {
                 textBox.Leave -= TextBox_Leave;
                 textBox.Leave += TextBox_Leave;
-
                 textBox.KeyPress -= TextBox_OnlyDigitKeyPress;
                 textBox.KeyPress += TextBox_OnlyDigitKeyPress;
             }
         }
 
         /// <summary>
-        /// Возвращает массив полей ввода пользовательских параметров.
+        /// Возвращает коллекцию полей ввода пользовательских параметров.
         /// </summary>
         /// <returns>Массив TextBox с параметрами рамки.</returns>
         private TextBox[] GetParameterTextBoxes()
         {
-            return new[]
-            {
-                textBox_L1,
-                textBox_H1,
-                textBox_W,
-                textBox_b,
-                textBox_a
-            };
+            return _textBoxesByField.Values.ToArray();
         }
 
         /// <summary>
@@ -127,7 +119,6 @@ namespace FramePlugin
                 FileLogger.Warning(
                     "Построение отменено из-за некорректных параметров: " +
                     _parameters.Validate());
-
                 return;
             }
 
@@ -141,7 +132,6 @@ namespace FramePlugin
         private void BuildModel()
         {
             FileLogger.Info("Начато построение модели рамки.");
-
             FileLogger.Info(
                 string.Format(
                     CultureInfo.InvariantCulture,
@@ -152,7 +142,6 @@ namespace FramePlugin
                     _parameters.BorderWidth,
                     _parameters.FrameThickness,
                     _parameters.StandAngle));
-
             FileLogger.Info(
                 "Наличие подставки: " +
                 (_parameters.HasStand ? "Да." : "Нет."));
@@ -160,11 +149,9 @@ namespace FramePlugin
             try
             {
                 _builder.Build(_parameters);
-
                 label_Errors.ForeColor = Color.DarkGreen;
                 label_Errors.Text =
                     "Модель успешно построена в Autodesk Inventor!";
-
                 FileLogger.Info("Модель успешно построена.");
             }
             catch (Exception exception)
@@ -172,7 +159,6 @@ namespace FramePlugin
                 label_Errors.ForeColor = Color.Red;
                 label_Errors.Text =
                     "Ошибка построения: " + exception.Message;
-
                 FileLogger.Error(
                     "Ошибка построения модели рамки.",
                     exception);
@@ -200,9 +186,7 @@ namespace FramePlugin
             EventArgs e)
         {
             _parameters.HasStand = checkBox_HasStand.Checked;
-
             string standStatus = _parameters.HasStand ? "Да" : "Нет";
-
             FileLogger.Info(
                 "Изменена настройка наличия подставки: " + standStatus + ".");
         }
@@ -237,7 +221,6 @@ namespace FramePlugin
         private bool ValidateParameters()
         {
             SetColors();
-
             _parameters.FrameWidth = ReadNumber(textBox_L1);
             _parameters.FrameHeight = ReadNumber(textBox_H1);
             _parameters.BorderWidth = ReadNumber(textBox_W);
@@ -251,17 +234,14 @@ namespace FramePlugin
             if (errors.Count > 0)
             {
                 HighlightValidationErrors(errors);
-
                 label_Errors.ForeColor = Color.Red;
                 label_Errors.Text = string.Join(
                     Environment.NewLine,
                     errors.Values);
-
                 return false;
             }
 
             label_Errors.Text = string.Empty;
-
             return true;
         }
 
@@ -279,7 +259,6 @@ namespace FramePlugin
             }
 
             textBox.BackColor = Color.MistyRose;
-
             return double.NaN;
         }
 
@@ -318,7 +297,6 @@ namespace FramePlugin
             foreach (Parameters.ParameterField field in errors.Keys)
             {
                 TextBox textBox = GetTextBox(field);
-
                 textBox.BackColor = Color.MistyRose;
             }
         }
@@ -333,27 +311,13 @@ namespace FramePlugin
         /// </exception>
         private TextBox GetTextBox(Parameters.ParameterField field)
         {
-            //TODO: словарь?
-            switch (field)
+            //TODO: словарь? +
+            if (_textBoxesByField.TryGetValue(field, out TextBox textBox))
             {
-                case Parameters.ParameterField.FrameWidth:
-                    return textBox_L1;
-
-                case Parameters.ParameterField.FrameHeight:
-                    return textBox_H1;
-
-                case Parameters.ParameterField.BorderWidth:
-                    return textBox_W;
-
-                case Parameters.ParameterField.FrameThickness:
-                    return textBox_b;
-
-                case Parameters.ParameterField.StandAngle:
-                    return textBox_a;
-
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(field));
+                return textBox;
             }
+
+            throw new ArgumentOutOfRangeException(nameof(field));
         }
 
         /// <summary>
