@@ -24,7 +24,8 @@
 
         /// <summary>
         /// Минимальное рекомендуемое количество успешных итераций.
-        /// Тест не останавливается автоматически после достижения этого значения.
+        /// Тест не останавливается автоматически 
+        /// после достижения этого значения.
         /// </summary>
         private const int RecommendedMinimumIterations = 1000;
 
@@ -67,7 +68,7 @@
             Console.OutputEncoding = Encoding.UTF8;
 
             Console.WriteLine("НАГРУЗОЧНОЕ ТЕСТИРОВАНИЕ ПЛАГИНА");
-            Console.WriteLine("--------------------------------------------");
+            Console.WriteLine("-------------------------------------------");
             Console.WriteLine(
                 "Рекомендуется выполнить не менее " +
                 RecommendedMinimumIterations + " успешных итераций.");
@@ -98,7 +99,8 @@
         {
             FrameBuilder builder = new FrameBuilder();
 
-            // Средние значения параметров согласно диапазонам класса Parameters.
+            // Средние значения параметров согласно
+            // диапазонам класса Parameters.
             Parameters parameters = new Parameters
             {
                 FrameWidth = 360.0,
@@ -186,7 +188,8 @@
                             cpuAfter,
                             stopwatch.Elapsed);
 
-                        // Память измеряется, пока построенная деталь открыта.
+                        // Память измеряется,
+                        // пока построенная деталь открыта.
                         usedMemoryGb = GetUsedSystemMemoryGb();
 
                         measurementsCompleted = true;
@@ -202,8 +205,9 @@
                             stopwatch.Stop();
                         }
 
-                        // Закрываем созданную деталь, чтобы документы Inventor
-                        // не накапливались в течение длительного теста.
+                        // Закрываем созданную деталь, чтобы
+                        // документы Inventor не накапливались
+                        // в течение длительного теста.
                         try
                         {
                             builder.CloseCurrentDocument();
@@ -214,7 +218,8 @@
                         }
                     }
 
-                    // Записываем измерения, если построение и измерения успешны.
+                    // Записываем измерения, если построение и
+                    // измерения успешны.
                     // Даже если закрытие документа завершилось ошибкой,
                     // результаты уже выполненного построения сохраняются.
                     if (measurementsCompleted)
@@ -236,7 +241,8 @@
                             Console.WriteLine(
                                 string.Format(
                                     CultureInfo.CurrentCulture,
-                                    "Успешных итераций: {0}; время: {1:F2} мс; " +
+                                    "Успешных итераций: {0}; " +
+                                    "время: {1:F2} мс; " +
                                     "ОЗУ: {2:F3} ГБ; ЦП: {3:F2} %",
                                     successfulIterations,
                                     buildTimeMs,
@@ -258,13 +264,15 @@
                     {
                         Console.WriteLine();
                         Console.WriteLine(
-                            "Не удалось закрыть документ Inventor после итерации " +
+                            "Не удалось закрыть документ " +
+                            "Inventor после итерации " +
                             iteration + ":");
                         Console.WriteLine(closeError);
                     }
 
                     // При ошибке останавливаем тест, чтобы не накапливать
-                    // незакрытые документы и не искажать последующие измерения.
+                    // незакрытые документы и не искажать
+                    // последующие измерения.
                     if (operationError != null || closeError != null)
                     {
                         break;
@@ -279,7 +287,8 @@
                             string.Format(
                                 CultureInfo.InvariantCulture,
                                 "Достигнуто {0} успешных итераций. " +
-                                "Тест продолжается; для завершения нажмите Ctrl + C.",
+                                "Тест продолжается; " +
+                                "для завершения нажмите Ctrl + C.",
                                 RecommendedMinimumIterations));
                     }
                 }
@@ -320,7 +329,7 @@
         /// Получает суммарное время работы ЦП приложения тестирования
         /// и процессов Autodesk Inventor.
         /// </summary>
-        /// <param name="currentProcess">Текущий процесс тестирования.</param>
+        /// <param name="currentProcess">Текущий процесс тестирования</param>
         /// <returns>Суммарное процессорное время.</returns>
         private static TimeSpan GetTrackedCpuTime(
             Process currentProcess)
@@ -343,11 +352,12 @@
                     }
                     catch (InvalidOperationException)
                     {
-                        // Процесс Inventor мог завершиться во время измерения.
+                        // Процесс Inventor мог завершиться
+                        // во время измерения
                     }
                     catch (Win32Exception)
                     {
-                        // Недостаточно прав для получения информации о процессе.
+                        // Недостаточно прав для получения информации о процессе
                     }
                 }
             }
@@ -360,9 +370,11 @@
         /// процессами StressTesting и Autodesk Inventor.
         /// </summary>
         /// <param name="cpuBefore">Процессорное время до построения.</param>
-        /// <param name="cpuAfter">Процессорное время после построения.</param>
+        /// <param name="cpuAfter">Процессорное время 
+        /// после построения.</param>
         /// <param name="elapsedTime">Время построения.</param>
-        /// <returns>Загрузка ЦП тестируемыми процессами в процентах.</returns>
+        /// <returns>Загрузка ЦП тестируемыми процессами 
+        /// в процентах.</returns>
         private static double CalculateCpuUsage(
             TimeSpan cpuBefore,
             TimeSpan cpuAfter,
@@ -422,7 +434,8 @@
 
             Console.WriteLine();
             Console.WriteLine(
-                "Получен запрос на остановку. Текущая итерация будет завершена.");
+                "Получен запрос на остановку. " +
+                "Текущая итерация будет завершена.");
         }
     }
 }

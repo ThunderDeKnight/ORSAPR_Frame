@@ -72,7 +72,8 @@ namespace Model
         private const double StandWidthValue = 30.0;
 
         /// <summary>
-        /// Коэффициент определения высоты подставки относительно высоты рамки.
+        /// Коэффициент определения высоты подставки 
+        /// относительно высоты рамки.
         /// </summary>
         private const double StandHeightCoefficient = 0.5;
 
